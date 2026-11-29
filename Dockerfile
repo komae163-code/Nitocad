@@ -24,13 +24,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Finite-element analysis (fea/): CalculiX runs as its own process, gmsh is the pip module (see requirements.txt).
-# The extra libraries are the ones the gmsh wheel loads on a slim image. If this layer fails the app still starts:
-# /fea/status then reports what is missing and the /fea routes answer 503.
-RUN apt-get update \
-    && (apt-get install -y --no-install-recommends calculix-ccx libglu1-mesa libxcursor1 libxft2 libxinerama1 libfontconfig1 \
-        || echo "WARNING: CalculiX/gmsh system libraries failed to install - /fea will report them missing") \
+# CalculiX is installed on its own, with NO error swallowing, and the build FAILS if `ccx` is not on PATH. (Before, a
+# swallowed apt failure got cached by Railway's layer cache and every later deploy silently shipped without ccx.)
+# A failed build leaves the previous deployment running, so this cannot take the site down.
+# Change FEA_CACHE_BUST to force this layer to rebuild.
+ARG FEA_CACHE_BUST=1
+RUN echo "fea layer $FEA_CACHE_BUST" \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends calculix-ccx \
     && rm -rf /var/lib/apt/lists/* \
-    && (ccx -v 2>&1 | head -3 || echo "WARNING: ccx not on PATH")
+    && command -v ccx \
+    && ccx -v 2>&1 | head -3
+# Libraries the gmsh wheel loads on a slim image. gmsh already works without them if they fail, so these stay non-fatal.
+RUN apt-get update \
+    && (apt-get install -y --no-install-recommends libglu1-mesa libxcursor1 libxft2 libxinerama1 libfontconfig1 \
+        || echo "WARNING: gmsh system libraries failed to install") \
+    && rm -rf /var/lib/apt/lists/*
 
 # KiCad (PCB pack): kicad-cli runs the REAL design-rule check and exports Gerbers /
 # drill / position / STEP; kicad-footprints is the official footprint library the
