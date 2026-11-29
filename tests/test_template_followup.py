@@ -24,7 +24,7 @@ def test_every_template_hint_works_with_the_free_engine_plan_unless_the_template
 
 
 def test_only_templates_with_no_engine_edit_are_marked_as_needing_an_ai():
-    assert {t.id for t in ST.TEMPLATES if t.needs_ai} == {"key-25", "flange-nps2"}
+    assert {t.id for t in ST.TEMPLATES if t.needs_ai} == {"key-25", "flange-nps2", "bearing-6205", "nut-m8", "enclosure-rpi4b", "enclosure-uno", "veh-light-airplane"}
 
 
 def test_the_reply_says_what_to_do_next_and_how_it_ends():
