@@ -1282,14 +1282,8 @@ def validate_jet_aircraft(params: dict[str, Any]) -> ValidationResult:
     return result
 
 
-def validate_parameters(part_type, params, description=None):
-    """
-    Validate parameters for any part type and return (parameters, result).
-
-    Values the user typed are kept and flagged, never changed. Values that came from
-    defaults are still corrected when they would break the geometry. `description`
-    is the user's text, used to tell the two apart; without it every correction applies.
-    """
+def _validator_table() -> dict[str, Any]:
+    """part type -> validator function (built-in parts plus the domain packs)."""
     validators = {
         'motor_mount': validate_motor_mount,
         'l_bracket': validate_l_bracket,
@@ -1346,9 +1340,63 @@ def validate_parameters(part_type, params, description=None):
     # stays import-light and free of cycles.
     from domain_packs import pack_validators
     validators.update(pack_validators())
+    return validators
+
+
+_WHOLE_COUNT_WORDS = ("count", "teeth", "stages", "blades", "throws")
+
+
+def is_count_key(key: str) -> bool:
+    """True for a parameter that can only be a whole number: teeth, *_count, stages, blades, throws.
+    angle_deg and motor_size_mm have integer defaults but take decimals, so they are not counts."""
+    k = str(key).lower()
+    return any(w in k for w in _WHOLE_COUNT_WORDS)
+
+
+def whole_number_counts(part_type: str | None, params: dict[str, Any], round_fractions: bool = True) -> tuple[dict[str, Any], list[str]]:
+    """A count that arrives as a float (44.0) becomes an int (44) for every known part type.
+
+    Returns (params, notes). The same dict comes back when nothing changed; otherwise a copy, so the
+    caller's dict is never edited. A real fraction (44.6) is rounded and reported, unless
+    round_fractions is False (validate_parameters does that, so a part's own validator can reject or
+    correct the fraction first: a sprocket rejects 12.5 teeth, a road records a lane_count correction).
+    Unknown part types and non-count keys are left alone."""
+    if not isinstance(params, dict) or part_type not in _validator_table():
+        return params, []
+    out: dict[str, Any] | None = None
+    notes: list[str] = []
+    for key, val in params.items():
+        if isinstance(val, bool) or not isinstance(val, float) or not is_count_key(key):
+            continue
+        if val != val or val in (float("inf"), float("-inf")):
+            continue
+        if val == int(val):
+            new = int(val)
+        elif round_fractions:
+            new = int(round(val))
+            notes.append(f"{key} must be a whole number; {val:g} was rounded to {new}")
+        else:
+            continue
+        if out is None:
+            out = dict(params)
+        out[key] = new
+    return (out if out is not None else params), notes
+
+
+def validate_parameters(part_type, params, description=None):
+    """
+    Validate parameters for any part type and return (parameters, result).
+
+    Values the user typed are kept and flagged, never changed. Values that came from
+    defaults are still corrected when they would break the geometry. `description`
+    is the user's text, used to tell the two apart; without it every correction applies.
+    """
+    validators = _validator_table()
     
     validator = validators.get(part_type)
     if validator:
+        # 44.0 -> 44 before the part's validator looks; a real fraction is left for it to judge
+        params, _ = whole_number_counts(part_type, params, round_fractions=False)
         result = validator(params)
         
         explicit = typed_keys(description, params)
@@ -1368,6 +1416,11 @@ def validate_parameters(part_type, params, description=None):
                     result.warnings.append(f"{param} is {correction['old']}, as you typed. A safer value is {correction['new']}.")
             else:
                 corrected_params[param] = correction['new']
+
+        # a fraction the part's validator left alone is rounded and reported
+        corrected_params, round_notes = whole_number_counts(part_type, corrected_params)
+        for note in round_notes:
+            result.add_warning(note)
 
         return corrected_params, result
     else:

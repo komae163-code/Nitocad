@@ -168,6 +168,15 @@ class Settings(BaseSettings):
     AI_MESSAGES_PER_DAY_PAID_BASIC: int = 0
     AI_MESSAGES_PER_DAY_PAID_PLUS: int = 0
     AI_MESSAGES_PER_DAY_PAID_ADVANCED: int = 0
+
+    # Background builds (build_jobs.py, chat_api.py): a studio turn runs as a saved job so a long
+    # build survives a closed tab. See CHANGES_questions_card_inspect_naming.md section 4.
+    BACKGROUND_BUILDS: bool = True              # false = every turn answers inside one request, as before
+    BACKGROUND_INLINE_WAIT_S: float = 20.0      # a quick answer still comes straight back; after this the browser shows progress
+    BACKGROUND_PLAN_BUDGET_S: float = 900.0     # planning time limit INSIDE a job (replaces VEHICLE_PLAN_TIME_BUDGET_S there)
+    BACKGROUND_JOB_MAX_S: float = 3600.0        # a job running longer than this is stopped
+    BACKGROUND_MAX_WORKERS: int = 2             # builds running at once in this process; the rest wait
+    BACKGROUND_MAX_ACTIVE_PER_USER: int = 3     # queued + running per person
     # Engine: no AI at all. The built-in rules parser reads the message and goes straight to
     # the CAD engine, so it costs us nothing to plan and has no message limit.
     GENERATE_CREDITS_ENGINE: int = 2
