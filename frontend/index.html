@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NitoCAD | AI Text-to-CAD, STEP Files and Engineering Verification</title>
-<meta name="description" content="Turn plain-English descriptions into 3D CAD models. NitoCAD builds B-rep solids, checks every version against your requirements with PASS, FAIL or UNKNOWN, and exports STEP, IGES, DXF, PDF and STL.">
+<title>NitoCAD | AI Text-to-CAD: Turn Any Idea into a 3D Design</title>
+<meta name="description" content="AI text-to-CAD for beginners and engineers. No CAD experience needed. Describe your idea, sketch it or upload a design, and NitoCAD turns it into a 3D model, checks it against your requirements with PASS, FAIL or UNKNOWN, and exports STEP, STL, IGES, DXF and PDF.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
     --ink:#1C1C1E;
@@ -18,9 +18,9 @@
     --paper:#FAFAF8;
     --fog:#F0F0EE;
     --line:#E3E3E0;
-    /* BOT Chain's own mark, sampled directly from their logo asset -
+    /* Partner green, sampled from the partner logo -
        used at full brand saturation now (not the desaturated version
-       below), specifically where BOT Chain needs to read as its own
+       below), specifically where the partner needs to read as its own
        distinct partner brand: the nav badge, the hero chain-badge,
        and the native-BOT pricing card. Kept deliberately separate
        from --orange everywhere else so this site's own identity
@@ -93,9 +93,9 @@
   }
   .logo span{color:var(--dot);}
 
-  /* BOT Chain co-brand badge - nav gets a small chip, hero gets a
+  /* Partner co-brand badge - nav gets a small chip, hero gets a
      larger one. Same markup pattern, different sizing via a modifier
-     class, so the mark and its meaning ("runs on BOT Chain,
+     class, so the mark and its meaning ("runs on the partner chain,
      payments are native BOT") stay visually identical wherever it
      appears rather than being redrawn per-context. */
   .botchain-chip{
@@ -439,7 +439,7 @@
 
   /* footer */
   footer{border-top:1px solid var(--line);background:#fff;padding:56px 0 0;color:var(--ink-soft);}
-  .ft-top{display:grid;grid-template-columns:1.6fr repeat(3,1fr);gap:40px;padding-bottom:44px;}
+  .ft-top{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:40px;padding-bottom:44px;}
   .ft-brand .logo{font-size:1.35rem;}
   .ft-blurb{margin:14px 0 20px;font-size:.9rem;line-height:1.6;max-width:36ch;}
   .ft-social{display:flex;gap:10px;}
@@ -502,9 +502,9 @@
     .panes{grid-template-columns:1fr;}
     .burger{display:flex;}
     nav.wrap > a.btn-primary{display:none;}
-    #walletNavBtn{display:none;}
+    #accountNavBtn{display:none;}
     /* Google sign-in lives only in the dropdown (#googleSignInBtnMobile) */
-    #googleSignInBtn, #googleSignInDiv{display:none !important;}
+    #googleSignInBtn, #googleSignUpBtn, #googleSignInDiv{display:none !important;}
   }
   /* ---------- hero blueprint scene ---------- */
 
@@ -673,20 +673,22 @@
 </style>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="adam-look.css?v=25">
+<link rel="stylesheet" href="journey.css?v=1">
+<link rel="stylesheet" href="home.css?v=1">
 <script src="theme.js"></script>
 <!-- seo:begin -->
 <link rel="canonical" href="https://nitocad.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NitoCAD">
-<meta property="og:title" content="NitoCAD | AI Text-to-CAD, STEP Files and Engineering Verification">
-<meta property="og:description" content="Turn plain-English descriptions into 3D CAD models. NitoCAD builds B-rep solids, checks every version against your requirements with PASS, FAIL or UNKNOWN, and exports STEP, IGES, DXF, PDF and STL.">
+<meta property="og:title" content="NitoCAD | AI Text-to-CAD: Turn Any Idea into a 3D Design">
+<meta property="og:description" content="AI text-to-CAD for beginners and engineers. No CAD experience needed. Describe your idea, sketch it or upload a design, and NitoCAD turns it into a 3D model, checks it against your requirements with PASS, FAIL or UNKNOWN, and exports STEP, STL, IGES, DXF and PDF.">
 <meta property="og:url" content="https://nitocad.vercel.app/">
 <meta property="og:image" content="https://nitocad.vercel.app/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="NitoCAD | AI Text-to-CAD, STEP Files and Engineering Verification">
-<meta name="twitter:description" content="Turn plain-English descriptions into 3D CAD models. NitoCAD builds B-rep solids, checks every version against your requirements with PASS, FAIL or UNKNOWN, and exports STEP, IGES, DXF, PDF and STL.">
+<meta name="twitter:title" content="NitoCAD | AI Text-to-CAD: Turn Any Idea into a 3D Design">
+<meta name="twitter:description" content="AI text-to-CAD for beginners and engineers. No CAD experience needed. Describe your idea, sketch it or upload a design, and NitoCAD turns it into a 3D model, checks it against your requirements with PASS, FAIL or UNKNOWN, and exports STEP, STL, IGES, DXF and PDF.">
 <meta name="twitter:image" content="https://nitocad.vercel.app/og-image.png">
 <!-- seo:end -->
 <script type="application/ld+json">
@@ -705,7 +707,7 @@
     "url": "https://nitocad.vercel.app/",
     "applicationCategory": "DesignApplication",
     "operatingSystem": "Web",
-    "description": "Turn plain-English descriptions into 3D CAD models. NitoCAD builds B-rep solids, checks every version against your requirements with PASS, FAIL or UNKNOWN, and exports STEP, IGES, DXF, PDF and STL.",
+    "description": "AI text-to-CAD for beginners and engineers. No CAD experience needed. Describe your idea, sketch it or upload a design, and NitoCAD turns it into a 3D model, checks it against your requirements with PASS, FAIL or UNKNOWN, and exports STEP, STL, IGES, DXF and PDF.",
     "offers": [
       {
         "@type": "Offer",
@@ -743,7 +745,7 @@
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
-<body class="adam">
+<body class="adam home">
 
 <header>
   <nav class="wrap">
@@ -757,15 +759,19 @@
       <li><a href="pricing.html">Pricing</a></li>
       <li><a href="exports.html">Exports</a></li>
       <li><a href="whitepaper.html">White paper</a></li>
-      <li><a href="studio.html">CAD Studio</a></li>
+      <li><a href="studio.html">Workspace</a></li>
     </ul>
+    <button id="googleSignUpBtn" class="btn btn-primary" type="button" style="display:none;margin-right:8px;" title="Sign up with Google">
+      
+      Sign up free
+    </button>
     <button id="googleSignInBtn" class="btn btn-google" type="button" style="display:none;margin-right:8px;" title="Sign in with Google">
       <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#9B9B9B" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-      Sign in with Google
+      Sign in
     </button>
     <div id="googleSignInDiv" style="display:none;"></div>
-    <button id="walletNavBtn" class="btn btn-ghost">Connect Wallet</button>
-    <a href="studio.html" class="btn btn-primary arrow" id="studioNavBtn">Build a part</a>
+    <button id="accountNavBtn" class="btn btn-ghost" type="button" style="display:none;"></button>
+    <a href="studio.html" class="btn btn-primary arrow" id="studioNavBtn">Open Workspace</a>
     <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
       <span class="bt">Menu</span><span class="bl"></span>
     </button>
@@ -774,14 +780,19 @@
     <a href="pricing.html">Pricing</a>
     <a href="exports.html">Exports</a>
     <a href="whitepaper.html">White paper</a>
-    <a href="studio.html">CAD Studio</a>
+    <a href="studio.html">Workspace</a>
+    <a href="text-to-cad.html">Text-to-CAD guide</a>
+    <button id="googleSignUpBtnMobile" class="btn btn-primary" type="button" style="display:none;margin-bottom:10px;" title="Sign up with Google">
+      
+      Sign up free
+    </button>
     <button id="googleSignInBtnMobile" class="btn btn-google" type="button" style="display:none;margin-bottom:10px;" title="Sign in with Google">
       <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#9B9B9B" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
       Sign in with Google
     </button>
     <div id="googleSignInDivMobile" style="display:none;"></div>
-    <button id="walletNavBtnMobile" class="btn btn-ghost">Connect Wallet</button>
-    <a href="studio.html" class="btn btn-primary arrow">Build your first part free</a>
+    <button id="accountNavBtnMobile" class="btn btn-ghost" type="button" style="display:none;"></button>
+    <a href="studio.html" class="btn btn-primary arrow">Start creating</a>
   </div>
 </header>
 <script>
@@ -801,29 +812,71 @@
 
 <main id="top">
 
-  <!-- 01 HERO -->
-  <section class="hero hero-v2">
-    <div class="wrap hero-grid">
-      <div class="hero-copy">
-      <div class="hero-meta">
-        <span class="badge"><i>N</i>Six engineering disciplines</span>
+  <!-- 1. CREATE -->
+  <section class="home-hero" aria-labelledby="homeTitle">
+    <div class="home-w">
+      <h1 id="homeTitle">What would you like to create?</h1>
+      <p class="home-sub">Describe your idea. NitoCAD will help you turn it into a 3D design.</p>
+
+      <div class="composer" id="composer">
+        <label for="description" class="sr-only">Describe your design</label>
+        <textarea id="description" rows="4" placeholder="For example: a bracket for a 50 mm stepper motor with four mounting holes, easy to machine." autocomplete="off"></textarea>
+        <div class="cmp-files" id="cmpFiles" hidden></div>
+        <div class="cmp-bar">
+          <div class="cmp-tools">
+            <button type="button" class="cmp-tool" id="cmpAttach" title="Attach a sketch, image or CAD file">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>
+              Attach
+            </button>
+            <input type="file" id="cmpFile" hidden accept=".step,.stp,.iges,.igs,.brep,.pdf,.png,.jpg,.jpeg,.webp,.stl,.obj,.glb,.gltf,.3mf,.dxf,.svg,.kicad_pcb,.zip,.gbr,.ger,.gtl,.gbl,.gts,.gbs,.gto,.gbo,.gtp,.gbp,.gko,.gm1,.gm2,.gml">
+            <label class="cmp-select">
+              <span class="sr-only">Design category (optional)</span>
+              <select id="cmpKind">
+                <option value="">Category (optional)</option>
+                <option value="Mechanical">Mechanical</option>
+                <option value="Automotive">Automotive</option>
+                <option value="Aerospace">Aerospace</option>
+                <option value="Civil">Civil</option>
+                <option value="Buildings">Buildings</option>
+                <option value="Circuits">Circuits</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" class="btn btn-primary" id="jxStart">Start creating</button>
+        </div>
       </div>
-      <h1>The engineer that checks <em>its own work.</em></h1>
-      <p class="lead">Describe an engine part, a gear or a bracket. Say what it must do once. NitoCAD builds it, checks every version against that, and answers PASS, FAIL or UNKNOWN. Never a guess.</p>
-      <div class="cta-pair">
-        <a href="studio.html" class="btn btn-primary arrow">Build your first part free</a>
-        <a href="#demo" class="btn btn-white arrow">Try a free preview</a>
+
+      <p class="cmp-aux">
+        <button type="button" class="linkbtn" id="cmpExample">Try an example</button>
+        <button type="button" class="linkbtn" id="demoPreview">Free 3D preview, no account</button>
+        <span id="demoStatus" class="demo-status" role="status" aria-live="polite"></span>
+      </p>
+      <p class="cmp-note" id="cmpNote">No sizes needed yet. NitoCAD asks for anything it is missing. Sketches, photos and CAD files work too.</p>
+    </div>
+  </section>
+
+  <!-- 2. EXAMPLES -->
+  <section class="home-sec" id="examples">
+    <div class="home-w">
+      <h2>Or start from an example</h2>
+      <p class="sec-sub">Pick one to fill in the box above, then change it however you like.</p>
+      <div class="ex-grid">
+        <button type="button" class="ex" data-kind="Mechanical" data-prompt="A mount for a 50 mm stepper motor, 4 holes, 5 mm fillets, 3 mm thick. Easy to make, and I need to reach the motor for maintenance."><b>Motor mount</b><span>50 mm stepper motor, 4 holes, 3 mm thick</span><small>Mechanical</small></button>
+        <button type="button" class="ex" data-kind="Automotive" data-prompt="A brake disc, 280 mm diameter, 22 mm thick, with 5 bolt holes on a 114.3 mm pattern."><b>Brake disc</b><span>280 mm across, 5 bolt holes</span><small>Automotive</small></button>
+        <button type="button" class="ex" data-kind="Civil" data-prompt="A retaining wall 3 m long, 1.2 m high and 300 mm thick."><b>Retaining wall</b><span>3 m long, 1.2 m high</span><small>Civil</small></button>
+        <button type="button" class="ex" data-kind="Circuits" data-prompt="An enclosure for a circuit board 60 x 40 mm, 25 mm tall, 2 mm walls, with a lid."><b>Board enclosure</b><span>60 x 40 mm board, with a lid</span><small>Circuits</small></button>
       </div>
-      <ul class="proof-list" aria-label="What sets NitoCAD apart">
-        <li><span class="k">01</span><span>Requirements stay attached and are re-checked on every version</span></li>
-        <li><span class="k">02</span><span>PASS, FAIL or UNKNOWN. UNKNOWN is never shown as a pass</span></li>
-        <li><span class="k">03</span><span>A failed build is refunded, not charged</span></li>
-        <li><span class="k">04</span><span>Mechanical, automotive, aerospace, civil, buildings, circuits</span></li>
-      </ul>
-      </div>
+    </div>
+  </section>
+
+  <!-- 3. REAL 3D PREVIEW -->
+  <section class="home-sec home-preview" id="preview">
+    <div class="home-w">
+      <h2>What NitoCAD builds</h2>
+      <p class="sec-sub">A live model from the NitoCAD viewer. Drag to turn it, or pick another part.</p>
       <div class="fig rig rig-wide">
         <div class="fig-top">
-          <span class="fig-cap" id="figCap">Fig. 01 &mdash; Gear</span>
+          <span class="fig-cap" id="figCap">Gear</span>
           <button type="button" class="bp-cutbtn mono" id="bpCut" aria-pressed="false">Cutaway</button>
         </div>
         <div class="bp-tabs" role="group" aria-label="Preview part">
@@ -850,12 +903,6 @@
             <path pathLength="1" d="M145.7 75.0 L155.9 77.2 L155.9 82.8 L145.7 85.0 L145.0 89.3 L154.1 94.6 L152.3 99.9 L141.9 98.9 L140.0 102.8 L146.9 110.6 L143.6 115.1 L134.0 111.0 L131.0 114.0 L135.1 123.6 L130.6 126.9 L122.8 120.0 L118.9 121.9 L119.9 132.3 L114.6 134.1 L109.3 125.0 L105.0 125.7 L102.8 135.9 L97.2 135.9 L95.0 125.7 L90.7 125.0 L85.4 134.1 L80.1 132.3 L81.1 121.9 L77.2 120.0 L69.4 126.9 L64.9 123.6 L69.0 114.0 L66.0 111.0 L56.4 115.1 L53.1 110.6 L60.0 102.8 L58.1 98.9 L47.7 99.9 L45.9 94.6 L55.0 89.3 L54.3 85.0 L44.1 82.8 L44.1 77.2 L54.3 75.0 L55.0 70.7 L45.9 65.4 L47.7 60.1 L58.1 61.1 L60.0 57.2 L53.1 49.4 L56.4 44.9 L66.0 49.0 L69.0 46.0 L64.9 36.4 L69.4 33.1 L77.2 40.0 L81.1 38.1 L80.1 27.7 L85.4 25.9 L90.7 35.0 L95.0 34.3 L97.2 24.1 L102.8 24.1 L105.0 34.3 L109.3 35.0 L114.6 25.9 L119.9 27.7 L118.9 38.1 L122.8 40.0 L130.6 33.1 L135.1 36.4 L131.0 46.0 L134.0 49.0 L143.6 44.9 L146.9 49.4 L140.0 57.2 L141.9 61.1 L152.3 60.1 L154.1 65.4 L145.0 70.7Z"/>
             <path pathLength="1" d="M106 80 A6 6 0 1 1 94 80 A6 6 0 1 1 106 80Z"/>
           </svg>
-          <ul class="bp-steps" id="bpSteps" aria-hidden="true">
-            <li><span class="bx"></span><span class="n">01</span>Describe &middot; plain English</li>
-            <li><span class="bx"></span><span class="n">02</span>Build &middot; B-rep solid</li>
-            <li><span class="bx"></span><span class="n">03</span>Check &middot; requirements, DFM</li>
-            <li><span class="bx"></span><span class="n">04</span>Export &middot; STEP, STL, DXF, PDF</li>
-          </ul>
           <div class="bp-prompt mono" aria-hidden="true"><span class="bp-gt">&gt;</span> <span id="bpPrompt"></span><i class="bp-caret"></i></div>
         </div>
         <div class="bp-title mono">
@@ -867,82 +914,170 @@
     </div>
   </section>
 
-  <!-- ENGINES -->
-  <section class="engines" id="engines">
-    <div class="wrap">
-      <div class="eng-head">
-        <h2>Whole engines, <em>not just parts.</em></h2>
-        <p>Pick one and it opens in the live model above, with the cutaway to look inside.</p>
-      </div>
-      <div class="eng-grid">
-        <button type="button" class="eng" data-jump="engine-4"><span class="cap">Assembly &middot; 26 parts</span><b>Inline-4 engine</b><span class="d">80 mm bore, 80 mm stroke, 150 mm rods. Block, head, crankshaft, four pistons and rods, sump, manifolds.</span><i>Open in the model &uarr;</i></button>
-        <button type="button" class="eng" data-jump="engine-1"><span class="cap">Assembly &middot; 14 parts</span><b>Single-cylinder engine</b><span class="d">The same 80 &times; 80 mm layout around one cylinder, with piston, rod, crank and flywheel.</span><i>Open in the model &uarr;</i></button>
-        <button type="button" class="eng" data-jump="crankshaft"><span class="cap">Part</span><b>Crankshaft</b><span class="d">Inline-4, 80 mm stroke, five mains, eight counterweights.</span><i>Open in the model &uarr;</i></button>
-        <button type="button" class="eng" data-jump="camshaft"><span class="cap">Part</span><b>Camshaft</b><span class="d">Eight lobes on five journals at a 100 mm cylinder pitch.</span><i>Open in the model &uarr;</i></button>
+  <!-- 4. HOW IT WORKS -->
+  <section class="home-sec" id="how">
+    <div class="home-w">
+      <h2>How it works</h2>
+      <p class="sec-sub">No CAD or engineering experience needed.</p>
+      <div class="how-grid">
+        <div class="how-step"><span class="n">1</span><h3>Start with your idea</h3><p>Describe it in everyday language, or upload a sketch, drawing or existing design.</p></div>
+        <div class="how-step"><span class="n">2</span><h3>Answer a few questions</h3><p>NitoCAD asks for the details it needs, like dimensions, materials and how it should work. You decide the requirements.</p></div>
+        <div class="how-step"><span class="n">3</span><h3>Watch it take shape</h3><p>Your description becomes a real 3D design, built in stages you can follow.</p></div>
+        <div class="how-step"><span class="n">4</span><h3>Make changes</h3><p>Want it bigger, lighter or different? Change it without losing earlier versions.</p></div>
+        <div class="how-step"><span class="n">5</span><h3>Check the design</h3><p>It is checked against your requirements, with clear PASS, FAIL or UNKNOWN results.</p></div>
+        <div class="how-step"><span class="n">6</span><h3>Get your files</h3><p>Export STEP, STL, IGES, DXF and PDF, ready for your next workflow.</p></div>
       </div>
     </div>
   </section>
 
-  <!-- 02 REQUIREMENTS -->
-  <section class="sec" id="requirements">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <h2>Say what it must do. <em>It keeps checking.</em></h2>
-          <p>Say &ldquo;fits in 100 &times; 80 &times; 60 mm&rdquo; or &ldquo;under 200 g&rdquo; once. Every new version is measured against it, so an edit that quietly breaks an earlier requirement is caught when it is built, not when the part arrives.</p>
+  <!-- 5. VERIFICATION + MANUFACTURING -->
+  <section class="home-sec" id="build">
+    <div class="home-w">
+      <h2>Checked against your requirements</h2>
+      <p class="sec-sub">Every revision is checked, and a result is never rounded up.</p>
+      <div class="vf-trio">
+        <div class="vf"><span class="jx-tag jx-PASS">Pass</span><p>The requirement is met and NitoCAD measured it.</p></div>
+        <div class="vf"><span class="jx-tag jx-FAIL">Fail</span><p>The requirement is not met, so you know what to change.</p></div>
+        <div class="vf"><span class="jx-tag jx-UNKNOWN">Unknown</span><p>NitoCAD could not measure it, or an input is missing. It is never shown as a pass.</p></div>
+      </div>
+      <div class="cap-grid">
+        <div><h3>Requirements stay attached</h3><p>They are re-checked on every version, so a change cannot quietly break one.</p></div>
+        <div><h3>Revision history</h3><p>Every change is a new revision. The evidence for a revision stays with that revision.</p></div>
+        <div><h3>Manufacturing checks</h3><p>Fits and tolerances, manufacturability, overlap and mass, using typical shop guidelines.</p></div>
+        <div><h3>Your numbers stay yours</h3><p>Values you type are kept as written. If NitoCAD sees a problem, it flags it and leaves the value alone.</p></div>
+      </div>
+
+      <h3 class="sub-h">Six engineering disciplines</h3>
+      <div class="dsc-list">
+        <div class="dsc"><div class="dsc-top"><h3>Mechanical</h3><span class="jx-tag jx-status jx-s-Confirmed">Full checks</span></div><p>Machine parts, mounts, enclosures, shafts, gears and assemblies.</p><p class="lim">Checks use typical shop guidelines, not your shop&rsquo;s limits.</p></div>
+        <div class="dsc"><div class="dsc-top"><h3>Automotive</h3><span class="jx-tag jx-status jx-s-Unknown">Components</span></div><p>Wheel hubs, brake rotors, control arms, steering knuckles, pistons and flywheels.</p><p class="lim">A recognised bolt pattern is not a fitment claim.</p></div>
+        <div class="dsc"><div class="dsc-top"><h3>Aerospace</h3><span class="jx-tag jx-status jx-s-Unknown">Review-ready only</span></div><p>Airfoils, stability, engine cycle, mass and CG, with a signed review trail.</p><p class="lim">Ends at &ldquo;ready for engineering review&rdquo;. Never certification.</p></div>
+        <div class="dsc"><div class="dsc-top"><h3>Civil</h3><span class="jx-tag jx-status jx-s-Unknown">Screening level</span></div><p>Survey surfaces, alignments, earthworks, drainage and retaining wall stability.</p><p class="lim">Screening level. The limits are yours to set.</p></div>
+        <div class="dsc"><div class="dsc-top"><h3>Buildings</h3><span class="jx-tag jx-status jx-s-Unknown">Conceptual rules</span></div><p>Layouts, structure, schedules, drawing sets and rule checks.</p><p class="lim">Conceptual rules only. Never reports a full code pass.</p></div>
+        <div class="dsc"><div class="dsc-top"><h3>Circuits</h3><span class="jx-tag jx-status jx-s-Unknown">Light rule check</span></div><p>Place and route a board, then export a KiCad project and Gerbers.</p><p class="lim">A light design-rule check. Run a full one before you order boards.</p></div>
+      </div>
+      <p class="dsc-key">The tag shows what is available today. Green means a full build with checks. Amber means available up to the limit written under it.</p>
+
+      <details class="ws-demo">
+        <summary>Explore an example project <span>Requirements, checks and revisions</span></summary>
+        <div class="ws-body">
+<p class="jx-ws-note">Example project with illustrative data. In the Workspace, checks and activity come from real engine results.</p>
+      <div id="jxWs">
+        <div class="jx-ws-bar">
+          <h3>Motor mounting bracket <span class="jx-tag mute" id="jxRev">Rev 01</span></h3>
+          <span class="cap">Requirements · Checks · Revisions</span>
         </div>
-        <span class="sec-idx">№ 02</span>
+        <div class="jx-ws-grid">
+          <div class="jx-panel">
+            <h4>Model</h4>
+            <div class="jx-cv"><svg id="jxCv" viewBox="0 0 420 260" role="img" aria-label="Bracket model preview"></svg></div>
+            <div class="jx-cmp" id="jxCmp"></div>
+            <p class="jx-hint">Illustration of the model view. The live model in the Workspace rotates and lets you inspect each part.</p>
+          </div>
+          <div class="jx-panel">
+            <h4>NitoCAD engineer</h4>
+            <div id="jxChat"></div>
+            <div class="jx-acts"><button type="button" class="jx-btn sm" id="jxLighter">Make it lighter</button><button type="button" class="jx-btn sm" id="jxWhy">Why this design?</button></div>
+          </div>
+          <div class="jx-panel">
+            <h4>Requirements</h4>
+            <div id="jxReqs"></div>
+          </div>
+          <div class="jx-panel">
+            <h4>Checks on this revision</h4>
+            <div id="jxChecks"></div>
+          </div>
+          <div class="jx-panel">
+            <h4>Engineering activity</h4>
+            <div id="jxAct"></div>
+          </div>
+          <div class="jx-panel">
+            <h4>Project history</h4>
+            <div class="jx-tl" id="jxTl"></div>
+          </div>
+        </div>
       </div>
-      <div class="reqs" role="table" aria-label="Example requirements check">
-        <div class="reqs-top"><span class="cap">Requirements &middot; bracket v4</span><span class="cap">Example</span></div>
-        <div class="req" role="row"><span class="cap">Envelope</span><span>Fits in 100 &times; 80 &times; 60 mm</span><span class="meas">96 &times; 62 &times; 40</span><b class="vd pass">Pass</b></div>
-        <div class="req" role="row"><span class="cap">Mass</span><span>Under 200 g</span><span class="meas">212 g</span><b class="vd fail">Fail</b></div>
-        <div class="req" role="row"><span class="cap">Wall</span><span>At least 2 mm</span><span class="meas">3 mm</span><b class="vd pass">Pass</b></div>
-        <div class="req" role="row"><span class="cap">Material</span><span>6061 aluminium</span><span class="meas">not stated</span><b class="vd unk">Unknown</b></div>
-      </div>
-      <p class="reqs-note">UNKNOWN means NitoCAD could not measure it. It is never reported as a pass.</p>
+        </div>
+      </details>
     </div>
   </section>
 
-  <!-- 03 DEMO -->
-  <section class="sec demo" id="demo">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <h2>Try it <em>now</em></h2>
-          <p>Describe a part and get a free 3D preview right here. Sign in to open CAD Studio, where you build, change and export the full files.</p>
-        </div>
-        <span class="sec-idx">№ 03</span>
+  <!-- 6. EXPORTS + FEATURES -->
+  <section class="home-sec" id="exports">
+    <div class="home-w">
+      <h2>Files you can use</h2>
+      <p class="sec-sub">Every export format is included in every plan.</p>
+      <ul class="fmt-list" aria-label="Export formats">
+        <li>STEP</li><li>STL</li><li>IGES</li><li>DXF</li><li>PDF</li><li>GLB</li><li>3MF</li><li>URDF</li>
+      </ul>
+      <div class="feat-list">
+        <div><h3>True B-rep solids</h3><p>Built on OpenCASCADE, so edges, holes and faces stay exact.</p></div>
+        <div><h3>Interactive 3D viewer</h3><p>Turn, zoom and inspect every part in the browser.</p></div>
+        <div><h3>Start from a file</h3><p>Attach a STEP file, a DXF, a sketch or a photo and build from it.</p></div>
+        <div><h3>Free preview</h3><p>See any part in 3D as an STL, with no account.</p></div>
+        <div><h3>Callable by AI agents</h3><p>Use NitoCAD from your own agents over MCP.</p></div>
+        <div><h3>No charge for a failed build</h3><p>If a generation fails, it does not count against your plan.</p></div>
       </div>
-      <div class="demo-shell">
-        <div class="demo-bar">
-          <span></span><span></span><span></span>
-          <span class="demo-url">nitocad.dev/demo</span>
-        </div>
-        <div class="demo-live">
-          <div class="demo-examples">
-            <button type="button" data-ex="mounting bracket for a 50mm stepper motor, 4 holes, 5mm fillets, 3mm thick">Motor mount</button>
-            <button type="button" data-ex="L-bracket 50mm wide, 60mm tall, 40mm deep, 3mm thick, 2 holes per leg">L-bracket</button>
-            <button type="button" data-ex="gear with 20 teeth, module 2, 10mm thick, 5mm bore">Gear</button>
-            <button type="button" data-ex="box enclosure 100x80x50mm, 3mm walls, with lid">Box</button>
-            <button type="button" data-ex="shaft 10mm diameter, 50mm long, 0.5mm chamfer">Shaft</button>
-          </div>
-          <div class="demo-form">
-            <textarea id="description" placeholder="e.g., Spur gear, module 2, 20 teeth, 10 mm thick, 5 mm bore"></textarea>
-          </div>
-          <div class="demo-actions">
-            <button id="demoPreview" type="button" class="btn btn-primary arrow">Preview free</button>
-            <a href="studio.html" class="btn btn-white arrow">Sign in to CAD Studio</a>
-            <span id="demoStatus" class="demo-status"></span>
-          </div>
-          <p class="demo-dl-meta">The preview is a free STL mesh. STEP, IGES, DXF and PDF exports, edits by chat and on-chain anchoring are in CAD Studio.</p>
-        </div>
-      </div>
-    </div>
+      <a class="more-link" href="exports.html">See all export formats</a>
     </div>
   </section>
 
-  <!-- Preview overlay -->
+  <section class="home-sec" id="pricing">
+    <div class="home-w">
+      <h2>Pricing</h2>
+      <p class="sec-sub">Start free. Pro and Max add Expert AI and a weekly AI allowance. Subscribe for unlimited projects.</p>
+      <div class="plans">
+        <div class="plan">
+          <span class="tier">Free</span>
+          <div class="amt">$0</div>
+          <p>Describe a part and see it in 3D. A free STL preview, no account required.</p>
+          <a href="#top" class="btn btn-white" data-focus-composer>Preview free</a>
+        </div>
+        <div class="plan hot">
+          <span class="tier">Pro</span>
+          <div class="amt">$20<small>/month</small></div>
+          <p>Unlimited chats and projects, Standard and Expert AI, and an allowance that resets every week.</p>
+          <a href="pricing.html" class="btn btn-white">See Pro</a>
+        </div>
+        <div class="plan">
+          <span class="tier">Max</span>
+          <div class="amt">$80<small>/month</small></div>
+          <p>Everything in Pro, our most capable Expert model and a much larger weekly allowance.</p>
+          <a href="pricing.html" class="btn btn-white">See Max</a>
+        </div>
+      </div>
+      <p class="plans-foot">Subscriptions are billed in US dollars by card. You can also add AI usage with BOT inside the Workspace. Failed builds do not count against your plan. <a href="pricing.html">Full pricing</a></p>
+    </div>
+  </section>
+
+  <section class="home-sec" id="faq">
+    <div class="home-w">
+      <h2>Questions</h2>
+      <div class="faq" style="margin-top:14px">
+
+        <details><summary><span>Will it tell me when it is not sure?</span></summary><div class="ans">Yes. Every check answers PASS, FAIL or UNKNOWN. UNKNOWN means NitoCAD could not measure it or an input was missing, and it is never shown as a pass.</div></details>
+        <details><summary><span>Can it certify my design?</span></summary><div class="ans">No. Aerospace results stop at &ldquo;ready for engineering review&rdquo;, civil checks are screening level and building rules are conceptual. A licensed engineer must verify anything that gets built.</div></details>
+        <details><summary><span>Does it change the numbers I type?</span></summary><div class="ans">No. Every value you type is kept exactly as written. If NitoCAD sees a problem with a dimension, it flags it and leaves the value alone.</div></details>
+        <details><summary><span>Is the preview really free?</span></summary><div class="ans">Yes. The preview is a free STL mesh and needs no account. The STEP, IGES, DXF and PDF files are generated in the Workspace and included in every plan.</div></details>
+        <details><summary><span>What if a build fails?</span></summary><div class="ans">You are not charged. A failed generation is refunded.</div></details>
+        <details><summary><span>Can I start from my own file?</span></summary><div class="ans">Yes. Type the part in plain English, or attach a STEP file, a DXF or a sketch.</div></details>
+        <details><summary><span>Which formats can I export?</span></summary><div class="ans">STEP, STL, IGES, DXF, PDF, GLB, 3MF and URDF.</div></details>
+        <details><summary><span>How do I pay?</span></summary><div class="ans">Pro and Max are billed monthly in US dollars by card. <a href="pricing.html">See full pricing</a>.</div></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-end">
+    <div class="home-w">
+      <h2>Have an idea? Start with one sentence.</h2>
+      <a href="#top" class="btn btn-white" data-focus-composer>Start creating</a>
+    </div>
+  </section>
+
+</main>
+
+
+<!-- Preview overlay -->
   <div class="pv-overlay" id="pvOverlay" role="dialog" aria-modal="true" aria-labelledby="pvTitle" hidden>
     <div class="pv-card">
       <div class="pv-head">
@@ -967,171 +1102,22 @@
       <div class="pv-foot">
         <div>
           <b>Happy with the preview?</b>
-          <span>The preview is free. The STEP, IGES, DXF and PDF files are generated in CAD Studio and are included in every plan. Sign in to CAD Studio to generate and keep refining the part in the same chat.</span>
+          <span>The preview is free. The STEP, IGES, DXF and PDF files are generated in the Workspace and are included in every plan. Sign in to the Workspace to generate and keep refining the part in the same chat.</span>
         </div>
         <div class="pv-cta">
-          <button type="button" class="btn btn-primary" id="pvGenerate">Generate files in Studio</button>
-          <button type="button" class="btn btn-ghost" id="pvDismiss">Back to demo</button>
+          <button type="button" class="btn btn-primary" id="pvGenerate">Generate files in the Workspace</button>
+          <button type="button" class="btn btn-ghost" id="pvDismiss">Back</button>
         </div>
       </div>
     </div>
   </div>
-
-  
-  <!-- 05 HOW -->
-  <section class="sec how" id="how">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <h2>Set it. Prove it. <em>Take it.</em></h2>
-          <p>From a sentence to a file you can send to the shop.</p>
-        </div>
-        <span class="sec-idx">№ 05</span>
-      </div>
-      <div class="feat-grid">
-        <div class="feat">
-          <span class="k">01 &middot; Set it</span>
-          <h3>Describe the part and what it must do</h3>
-          <p>Dimensions stay exactly as you wrote them. Or attach a STEP file, a DXF or a sketch.</p>
-        </div>
-        <div class="feat">
-          <span class="k">02 &middot; Prove it</span>
-          <h3>Verified before it is delivered</h3>
-          <p>NitoCAD checks the solid is valid, then your requirements, then CNC, sheet metal, molding and 3D printing. If a build fails, you are not charged.</p>
-        </div>
-        <div class="feat">
-          <span class="k">03 &middot; Take it</span>
-          <h3>Files the shop can use</h3>
-          <p>STEP, STL, IGES, DXF, PDF, GLB, 3MF or URDF. Optionally anchor the design on BOT Chain as a record of what you made.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 04 DISCIPLINES -->
-  <section class="sec build" id="build">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <h2>One engineer. <em>Six disciplines.</em></h2>
-          <p>Each one is honest about where it stops.</p>
-        </div>
-        <span class="sec-idx">№ 04</span>
-      </div>
-      <div class="disc-grid">
-        <div class="disc"><span class="cap">01</span><h3>Mechanical</h3><p>Engine parts, gears, shafts, brackets, enclosures and assemblies. Fits and tolerances, manufacturability, overlap and mass checks.</p><p class="lim"><span class="cap">Limit</span> Checks use typical shop guidelines, not your shop&rsquo;s limits.</p></div>
-        <div class="disc"><span class="cap">02</span><h3>Automotive</h3><p>Wheel hubs, brake rotors, control arms, steering knuckles, pistons and flywheels.</p><p class="lim"><span class="cap">Limit</span> A recognised bolt pattern is not a fitment claim.</p></div>
-        <div class="disc"><span class="cap">03</span><h3>Aerospace</h3><p>Airfoils, stability, engine cycle, mass and CG, with a signed review trail.</p><p class="lim"><span class="cap">Limit</span> Ends at &ldquo;ready for engineering review&rdquo;. Never certification.</p></div>
-        <div class="disc"><span class="cap">04</span><h3>Civil</h3><p>Survey surfaces, alignments, earthworks, drainage and retaining wall stability.</p><p class="lim"><span class="cap">Limit</span> Screening level. The limits are yours to set.</p></div>
-        <div class="disc"><span class="cap">05</span><h3>Buildings</h3><p>Layouts, structure, schedules, drawing sets and rule checks.</p><p class="lim"><span class="cap">Limit</span> Conceptual rules only. Never reports a full code pass.</p></div>
-        <div class="disc"><span class="cap">06</span><h3>Circuits</h3><p>Place and route a board, then export a KiCad project and Gerbers.</p><p class="lim"><span class="cap">Limit</span> A light design-rule check. Run a full one before you order boards.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 05 WHY -->
-  <section class="sec why" id="why">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <h2>Why engineers <em>use it</em></h2>
-          <p>Say what the part must do. NitoCAD keeps it true as you change it.</p>
-        </div>
-        <span class="sec-idx">№ 06</span>
-      </div>
-      <div class="why-grid">
-        <div class="why-item"><h3>Your numbers stay yours</h3><p>Every value you type is kept exactly as written. If NitoCAD sees a problem with a dimension, it flags it and leaves the value alone.</p></div>
-        <div class="why-item"><h3>Unknown stays unknown</h3><p>When NitoCAD cannot measure something or an input is missing, it says so. It never fills the gap and calls it a pass.</p></div>
-        <div class="why-item"><h3>No charge for a failed build</h3><p>Preview every part free. If a generation fails, it does not count against your plan.</p></div>
-      </div>
-      <ul class="today-list">
-        <li><span class="k">01</span><span>Free STL preview, no wallet required</span></li>
-        <li><span class="k">02</span><span>STEP, IGES, DXF and PDF in every plan</span></li>
-        <li><span class="k">03</span><span>Callable by AI agents over MCP on BOT Chain</span></li>
-        <li><span class="k">04</span><span>On-chain design provenance</span></li>
-      </ul>
-    </div>
-  </section>
-  <div class="band">
-    <div class="wrap stat-grid stat-grid-3">
-      <div class="stat"><b>True B-rep</b><span>Solids on OpenCASCADE</span></div>
-      <div class="stat"><b>1:1</b><span>Deterministic &amp; reusable</span></div>
-      <div class="stat"><b>STEP</b><span>Production-ready engineering files</span></div>
-    </div>
-  </div>
-
-  <!-- 06 PRICING -->
-  <section class="sec" id="pricing">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <h2>Subscribe for <em>unlimited</em> projects.</h2>
-          <p>Start free. Pro and Max add Expert AI and a weekly AI allowance. Every export format is included.</p>
-        </div>
-        <span class="sec-idx">№ 07</span>
-      </div>
-      <div class="plans">
-        <div class="plan">
-          <span class="tier">Free</span>
-          <div class="amt">$0</div>
-          <p>Describe a part and see it in 3D. A free STL preview, no wallet required.</p>
-          <a href="#demo" class="btn btn-white arrow">Preview free</a>
-        </div>
-        <div class="plan hot">
-          <span class="tier">Pro</span>
-          <div class="amt">$20<small>/month</small></div>
-          <p>Unlimited chats and projects, Standard and Expert AI, and an allowance that resets every week.</p>
-          <a href="pricing.html" class="btn btn-primary arrow">See Pro</a>
-        </div>
-        <div class="plan">
-          <span class="tier">Max</span>
-          <div class="amt">$80<small>/month</small></div>
-          <p>Everything in Pro, our most capable Expert model and a much larger weekly allowance.</p>
-          <a href="pricing.html" class="btn btn-white arrow">See Max</a>
-        </div>
-      </div>
-      <p class="plans-foot">Subscriptions are billed in US dollars by card. You can also add AI usage with BOT inside CAD Studio. Failed builds do not count against your plan. <a href="pricing.html">Full pricing</a></p>
-    </div>
-  </section>
-
-  <!-- 07 FAQ -->
-  <section class="sec" id="faq">
-    <div class="wrap">
-      <div class="sec-head">
-        <div><h2>Questions, <em>answered.</em></h2></div>
-        <span class="sec-idx">№ 08</span>
-      </div>
-      <div class="faq">
-        <details><summary><span class="k">01</span><span>Will it tell me when it is not sure?</span></summary><div class="ans">Yes. Every check answers PASS, FAIL or UNKNOWN. UNKNOWN means NitoCAD could not measure it or an input was missing, and it is never shown as a pass.</div></details>
-        <details><summary><span class="k">02</span><span>Can it certify my design?</span></summary><div class="ans">No. Aerospace results stop at &ldquo;ready for engineering review&rdquo;, civil checks are screening level and building rules are conceptual. A licensed engineer must verify anything that gets built.</div></details>
-        <details><summary><span class="k">03</span><span>Does it change the numbers I type?</span></summary><div class="ans">No. Every value you type is kept exactly as written. If NitoCAD sees a problem with a dimension, it flags it and leaves the value alone.</div></details>
-        <details><summary><span class="k">04</span><span>Is the preview really free?</span></summary><div class="ans">Yes. The preview is a free STL mesh and needs no wallet. The STEP, IGES, DXF and PDF files are generated in CAD Studio and included in every plan.</div></details>
-        <details><summary><span class="k">05</span><span>What if a build fails?</span></summary><div class="ans">You are not charged. A failed generation is refunded.</div></details>
-        <details><summary><span class="k">06</span><span>Can I start from my own file?</span></summary><div class="ans">Yes. Type the part in plain English, or attach a STEP file, a DXF or a sketch.</div></details>
-        <details><summary><span class="k">07</span><span>Which formats can I export?</span></summary><div class="ans">STEP, STL, IGES, DXF, PDF, GLB, 3MF and URDF.</div></details>
-        <details><summary><span class="k">08</span><span>How do I pay?</span></summary><div class="ans">Pro and Max are billed monthly in US dollars by card. You can also add AI usage with BOT on BOT Chain inside CAD Studio. <a href="pricing.html">See full pricing</a>.</div></details>
-      </div>
-    </div>
-  </section>
-
-  <section class="final">
-    <div class="wrap">
-      <h2>Put NitoCAD <em>to work.</em></h2>
-      <div class="cta-pair">
-        <a href="studio.html" class="btn btn-primary arrow">Build your first part free</a>
-        <a href="#demo" class="btn btn-white arrow">Try a free preview</a>
-      </div>
-    </div>
-  </section>
-
-</main>
 
 <footer>
   <div class="wrap">
     <div class="ft-top">
       <div class="ft-brand">
         <a href="#top" class="logo" aria-label="NitoCAD">Nit<span>o</span>CAD</a>
-        <p class="ft-blurb">NitoCAD turns plain-English descriptions into parametric CAD solids on the OpenCASCADE kernel. Describe a bracket, shaft, gear or enclosure and export STEP, IGES, DXF, PDF or STL files.</p>
+        <p class="ft-blurb">NitoCAD turns what you describe in plain English into engineered 3D designs on the OpenCASCADE kernel, checks them against your requirements, and exports STEP, IGES, DXF, PDF or STL files.</p>
         <div class="ft-social">
           <a href="https://x.com/nitocad_" target="_blank" rel="noopener" aria-label="NitoCAD on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
         </div>
@@ -1147,7 +1133,22 @@
       <div class="ft-col">
         <h4>Tools</h4>
         <ul>
-          <li><a href="studio.html">CAD Studio</a></li>
+          <li><a href="studio.html">Workspace</a></li>
+                    <li><a href="codegen.html">Describe it, tune it</a></li>
+          <li><a href="import.html">Import &amp; edit</a></li>
+          <li><a href="refine.html">Prompt refine</a></li>
+          <li><a href="aerospace.html">Aerospace check</a></li>
+          <li><a href="civil.html">Civil tools</a></li>
+          <li><a href="profile.html">My Projects</a></li>
+        </ul>
+      </div>
+      <div class="ft-col">
+        <h4>Learn</h4>
+        <ul>
+          <li><a href="text-to-cad.html">AI text-to-CAD</a></li>
+          <li><a href="text-to-step.html">Text to STEP file</a></li>
+          <li><a href="b-rep-vs-mesh.html">B-rep vs mesh</a></li>
+          <li><a href="how-verification-works.html">How verification works</a></li>
         </ul>
       </div>
       <div class="ft-col wide">
@@ -1158,12 +1159,6 @@
           <li><a href="mailto:elijahanthony005@gmail.com">elijahanthony005@gmail.com</a></li>
         </ul>
       </div>
-    </div>
-    <div class="ft-chain">
-      <span class="ft-chain-id"><span class="bot-mark" role="img" aria-label="BOT Chain" style="--m:url(data:image/png;base64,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)"></span>Powered by BOT Chain</span>
-      <a href="https://botchain.ai" target="_blank" rel="noopener">botchain.ai</a>
-      <a href="https://scan.botchain.ai" target="_blank" rel="noopener">scan.botchain.ai</a>
-      <a href="https://x.com/botchain_ai" target="_blank" rel="noopener">X @botchain_ai</a>
     </div>
     <div class="ft-bottom">
       <span>&copy; 2026 NitoCAD</span>
@@ -1181,7 +1176,6 @@
     }
 }
 </script>
-<div class="bp-dock" id="bpDock" aria-hidden="true"><div class="bp-dock-canvas"></div></div>
 <script type="module" src="hero-blueprint.js?v=25"></script>
 <script src="config.js"></script>
 <script src="auth.js"></script>
@@ -1195,13 +1189,13 @@ import { applyRealisticLook, prepareStlGeometry, buildPartObject } from "./viewe
   const base = Auth.API_BASE;
 
   /* ---------- account buttons in the nav ---------- */
-  const walletBtns = [document.getElementById('walletNavBtn'), document.getElementById('walletNavBtnMobile')].filter(Boolean);
-  const googleBtns = [document.getElementById('googleSignInBtn'), document.getElementById('googleSignInBtnMobile')].filter(Boolean);
+  const accountBtns = [document.getElementById('accountNavBtn'), document.getElementById('accountNavBtnMobile')].filter(Boolean);
+  const googleBtns = ['googleSignUpBtn','googleSignInBtn','googleSignUpBtnMobile','googleSignInBtnMobile'].map(id => document.getElementById(id)).filter(Boolean);
   const studioHref = 'studio.html';
 
   function renderAccount(){
     const session = Auth.getSession();
-    walletBtns.forEach(b => { b.textContent = session ? Auth.displayName(session) : 'Connect Wallet'; });
+    accountBtns.forEach(b => { b.textContent = session ? Auth.displayName(session) : ''; b.style.display = session ? '' : 'none'; });
     if (session) googleBtns.forEach(b => { b.style.display = 'none'; });
   }
   Auth.onChange(renderAccount);
@@ -1211,17 +1205,13 @@ import { applyRealisticLook, prepareStlGeometry, buildPartObject } from "./viewe
   // Signing in from the landing page goes straight to the studio.
   function goStudio(){ window.location.href = studioHref; }
 
-  async function onWalletClick(){
+  async function onAccountClick(){
     const existing = Auth.getSession();
-    if (existing) {
-      if (window.confirm('Signed in as ' + Auth.displayName(existing) + '.\n\nOK to open CAD Studio, Cancel to sign out.')) goStudio();
-      else await Auth.signOut();
-      return;
-    }
-    try { await Auth.signInWithWallet(); goStudio(); }
-    catch (err) { alert('Wallet sign-in failed: ' + err.message); }
+    if (!existing) return;
+    if (window.confirm('Signed in as ' + Auth.displayName(existing) + '.\n\nOK to open the Workspace, Cancel to sign out.')) goStudio();
+    else await Auth.signOut();
   }
-  walletBtns.forEach(b => b.addEventListener('click', onWalletClick));
+  accountBtns.forEach(b => b.addEventListener('click', onAccountClick));
 
   Auth.initGoogle(googleBtns).then(() => {
     // After a Google sign-in completes, the session change sends the person to the studio.
@@ -1377,6 +1367,7 @@ import { applyRealisticLook, prepareStlGeometry, buildPartObject } from "./viewe
   document.getElementById('pvClose').addEventListener('click', closeOverlay);
   document.getElementById('pvDismiss').addEventListener('click', closeOverlay);
   document.getElementById('pvGenerate').addEventListener('click', () => {
+    if (window.NitoHandoff) { window.NitoHandoff.go(); return; }
     try { sessionStorage.setItem('nito_prefill', descriptionEl.value.trim()); } catch (e) {}
     location.href = 'studio.html';
   });
@@ -1421,28 +1412,8 @@ import { applyRealisticLook, prepareStlGeometry, buildPartObject } from "./viewe
 
 <script>
 (function(){
-  var steps=[].slice.call(document.querySelectorAll('#bpSteps li'));
-  var cap=document.getElementById('figCap');
-  var tabs=[].slice.call(document.querySelectorAll('.bp-tab'));
-  if(!steps.length) return;
-  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var timer=null,i=0;
-  function paint(n){steps.forEach(function(li,k){li.classList.toggle('on',k<n);});}
-  function run(){
-    clearTimeout(timer);
-    if(reduce){paint(steps.length);return;}
-    i=0;paint(0);
-    (function tick(){
-      i++;paint(i);
-      timer=setTimeout(i>=steps.length?function(){run();}:tick,i>=steps.length?5200:1000);
-    })();
-  }
-  window.addEventListener('bp-scene',function(e){
-    var n=('0'+(e.detail.index+1)).slice(-2);
-    if(cap) cap.innerHTML='Fig. '+n+' &mdash; '+e.detail.label;
-    run();
-  });
-  run();
+  var cap=document.getElementById('figCap'); if(!cap) return;
+  window.addEventListener('bp-scene',function(e){ cap.textContent=e.detail.label; });
 })();
 </script>
 
@@ -1454,5 +1425,6 @@ document.addEventListener('click',function(e){
   var f=document.querySelector('.fig'); if(f) f.scrollIntoView({behavior:'smooth',block:'start'});
 });
 </script>
+<script defer src="journey.js?v=2"></script>
 </body>
 </html>
