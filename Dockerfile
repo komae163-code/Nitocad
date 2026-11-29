@@ -1,3 +1,17 @@
+# ---- CalculiX (finite-element solver) -------------------------------------------------------------------------
+# Debian 13 (trixie) no longer ships calculix-ccx ("has no installation candidate"), but Debian 12 (bookworm) does.
+# So the solver is taken from a bookworm build stage: the ccx binary plus the few shared libraries it needs
+# (arpack, spooles, lapack, gfortran...). Bookworm binaries run fine on trixie's newer glibc.
+FROM debian:bookworm-slim AS ccx-build
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends calculix-ccx \
+    && mkdir -p /out/lib \
+    && cp "$(readlink -f /usr/bin/ccx)" /out/ccx \
+    && ldd /out/ccx | awk '/=> \//{print $3}' \
+       | grep -v -E '/(libc|libm|libdl|libpthread|librt|libutil)\.so|/ld-linux' \
+       | xargs -r -I{} cp -L {} /out/lib/ \
+    && ls -la /out /out/lib
+
 # Pinned Python 3.11 - OCP's pip wheels only cover 3.9-3.12 (confirmed
 # against PyPI/CadQuery docs as of 2026-07-31), and Railway's Nixpacks
 # builder has repeatedly failed to honor .python-version/runtime.txt
@@ -7,6 +21,7 @@
 # Railway/Vercel deployment crashes you were hitting before.
 # slim-trixie (Debian 13), not plain slim: the PCB pack needs `kicad-cli`, which
 # only exists in KiCad 7+, and Debian 12 (bookworm) ships KiCad 6.
+# ---- main image -----------------------------------------------------------------------------------------------
 FROM python:3.11-slim-trixie
 
 WORKDIR /app
@@ -23,18 +38,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxext6 \
     && rm -rf /var/lib/apt/lists/*
 
-# Finite-element analysis (fea/): CalculiX runs as its own process, gmsh is the pip module (see requirements.txt).
-# CalculiX is installed on its own, with NO error swallowing, and the build FAILS if `ccx` is not on PATH. (Before, a
-# swallowed apt failure got cached by Railway's layer cache and every later deploy silently shipped without ccx.)
-# A failed build leaves the previous deployment running, so this cannot take the site down.
-# Change FEA_CACHE_BUST to force this layer to rebuild.
-ARG FEA_CACHE_BUST=1
-RUN echo "fea layer $FEA_CACHE_BUST" \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends calculix-ccx \
-    && rm -rf /var/lib/apt/lists/* \
+# Finite-element analysis (fea/): gmsh is the pip module (requirements.txt); CalculiX comes from the ccx-build stage.
+# ccx is installed at /opt/ccx with its own libraries, behind a small wrapper on PATH, so the bookworm libraries never
+# touch the rest of the app. The build FAILS if ccx cannot start (missing library) - a swallowed failure used to get
+# cached by Railway and ship without the solver.
+COPY --from=ccx-build /out/ccx /opt/ccx/ccx_real
+COPY --from=ccx-build /out/lib/ /opt/ccx/lib/
+RUN printf '#!/bin/sh\nLD_LIBRARY_PATH=/opt/ccx/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} exec /opt/ccx/ccx_real "$@"\n' > /usr/local/bin/ccx \
+    && chmod +x /usr/local/bin/ccx /opt/ccx/ccx_real \
+    && ! (LD_LIBRARY_PATH=/opt/ccx/lib ldd /opt/ccx/ccx_real | grep "not found") \
     && command -v ccx \
-    && ccx -v 2>&1 | head -3
+    && (ccx -v 2>&1 | head -3)
 # Libraries the gmsh wheel loads on a slim image. gmsh already works without them if they fail, so these stay non-fatal.
 RUN apt-get update \
     && (apt-get install -y --no-install-recommends libglu1-mesa libxcursor1 libxft2 libxinerama1 libfontconfig1 \
