@@ -1,0 +1,15 @@
+--- frontend/studio.html
++++ frontend/studio.html
+@@ -80,9 +80,12 @@
+       <button type="button" class="side-asm" id="openAsm">Assembly</button>
+       <button type="button" class="side-asm" data-tool="aerospace">Aerospace</button>
+       <button type="button" class="side-asm" data-tool="civil">Civil tools</button>
++      <button type="button" class="side-asm" data-tool="analysis">Stress analysis</button>
++      <button type="button" class="side-asm" data-tool="learn">Learn</button>
+       <button type="button" class="side-asm" data-tool="import">Import and edit</button>
+       <button type="button" class="side-asm" data-tool="refine">Prompt refine</button>
+     </div>
++    <input type="search" id="chatSearch" class="chat-search" placeholder="Search your designs" aria-label="Search your designs" autocomplete="off" hidden>
+     <nav class="chat-list" id="chatList" aria-label="Chats"></nav>
+     <div class="side-foot">
+       <div class="acct">

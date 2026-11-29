@@ -115,7 +115,7 @@
       <a href="index.html">Home</a>
       <a href="pricing.html" aria-current="page">Pricing</a>
       <a href="exports.html">Exports</a>
-      <a href="studio.html" class="btn btn-primary">Open CAD Studio</a>
+      <a href="studio.html" class="btn btn-primary">Open the Workspace</a>
     </nav>
   </div>
 </header>
@@ -172,6 +172,7 @@
         <button type="button" class="btn btn-ghost" data-subscribe="max">Subscribe to Max</button>
       </section>
     </div>
+    <p id="planNote" role="status" hidden style="margin:12px 0;color:var(--ink-soft);font-size:.9rem;line-height:1.5"></p>
     <div class="msg" id="msg" role="status" aria-live="polite"></div>
 
     <h2 class="section">Compare plans</h2>
@@ -198,7 +199,7 @@
     <p class="fine">AI generation is the one metered part. Your allowance shows as a usage bar in your account and resets every week. Everything else in the table is not counted.</p>
 
     <h2 class="section">Need more AI usage?</h2>
-    <p class="fine">A boost adds AI usage on top of your plan and never expires. It does not unlock Expert models, which follow your plan. Prefer to pay in BOT? Buy usage inside <a href="studio.html">CAD Studio</a>.</p>
+    <p class="fine">A boost adds AI usage on top of your plan and never expires. It does not unlock Expert models, which follow your plan. Prefer to pay in BOT? Buy usage inside <a href="studio.html">Workspace</a>.</p>
     <div class="packs" id="packs"></div>
 
     <h2 class="section">Questions</h2>
@@ -221,8 +222,7 @@
   <h3>Sign in to continue</h3>
   <p>Sign in first so your plan is attached to your account.</p>
   <div class="row">
-    <button type="button" class="btn btn-primary" id="si-wallet">Connect wallet</button>
-    <button type="button" class="btn btn-ghost" id="si-google" style="display:none">Sign in with Google</button>
+    <button type="button" class="btn btn-primary" id="si-google" style="display:none">Sign in with Google</button>
     <button type="button" class="btn btn-ghost" id="si-cancel">Cancel</button>
   </div>
 </dialog>
@@ -271,6 +271,13 @@
         if (btn && !plan.available) { btn.dataset.unavailable = "1"; btn.disabled = true; btn.textContent = "Coming soon"; }
       });
       renderPacks(data.topup_packs || {});
+      /* say why the buttons are off, instead of leaving a page that looks broken */
+      var known = ["pro", "max"].filter(function (p) { return data.plans[p]; });
+      var note = $("#planNote");
+      if (note && known.length && known.every(function (p) { return !data.plans[p].available; })) {
+        note.hidden = false;
+        note.textContent = "Paid plans are not open for purchase yet. What is free today still works.";
+      }
     }).catch(function () { /* keep the fallback text */ });
   }
 
@@ -409,10 +416,6 @@
       btn.addEventListener("click", function () { requireSession({ kind: "plan", plan: btn.dataset.subscribe }); });
     });
     $("#si-cancel").addEventListener("click", function () { $("#signin").close(); state.pending = null; });
-    $("#si-wallet").addEventListener("click", function () {
-      Auth.signInWithWallet().then(function () { $("#signin").close(); proceed(); })
-        .catch(function (e) { $("#signin").close(); say(e.message || "Sign-in failed.", true); });
-    });
     $("#em-cancel").addEventListener("click", function () { $("#emailbox").close(); state.pending = null; });
     $("#em-go").addEventListener("click", function () {
       var v = $("#em-input").value.trim();

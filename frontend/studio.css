@@ -1,4 +1,4 @@
-/* NitoCAD Studio: chat workspace. Tokens match the landing page; dark mode comes from theme.css. */
+/* NitoWorkspace: chat workspace. Tokens match the landing page; dark mode comes from theme.css. */
 :root{
   --ink:#1C1C1E;--ink-soft:#5E5E63;--orange:#1C1C1E;--dot:#E8601C;--orange-deep:#0E0E10;--gold:#C9A24B;
   --paper:#FAFAF8;--fog:#F0F0EE;--line:#E3E3E0;--surface:#FFFFFF;--deep:#050505;
@@ -172,7 +172,7 @@ html[data-theme="dark"] .spec-chip{background:#141414;}
 .composer textarea{flex:1;border:0;outline:0;background:transparent;resize:none;font:inherit;font-size:.98rem;line-height:1.5;color:var(--ink);padding:7px 0;max-height:180px;min-height:28px;}
 .composer textarea::placeholder{color:#9E9E9E;}
 .send{width:40px;height:40px;border-radius:50%;border:0;background:var(--orange);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;}
-.send:disabled{background:var(--line);color:#9E9E9E;cursor:not-allowed;}
+.send:disabled{background:var(--line);color:#9E9E9E;cursor:progress;}
 .send .icon{stroke-width:2.2;}
 .fineprint{width:min(780px,100%);margin:8px auto 0;text-align:center;color:var(--ink-soft);font-size:.72rem;line-height:1.4;}
 
@@ -433,7 +433,7 @@ html[data-theme="dark"] .bubble{background:#161624;}
 .part-3d img{display:block;width:100%;height:100%;object-fit:cover;}
 .p3d-hint{position:absolute;left:10px;bottom:8px;right:10px;font-size:.68rem;color:#5b6772;pointer-events:none;opacity:.9;}
 .part-3d:not(.live) .p3d-hint,.part-3d.failed .p3d-hint{display:none;}
-.p3d-dim{position:absolute;right:10px;top:8px;font:500 .7rem 'IBM Plex Mono',monospace;color:#1C1C1E;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 7px;pointer-events:none;}
+.p3d-dim{position:absolute;right:10px;top:40px;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:500 .7rem 'IBM Plex Mono',monospace;color:#1C1C1E;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 7px;pointer-events:none;}
 .spec-chip.editable{cursor:pointer;border:1px dashed var(--line);}
 .spec-chip.editable:hover{border-color:var(--orange);color:var(--ink);}
 .chip-input{width:68px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--orange);border-radius:5px;padding:0 4px;}
@@ -495,3 +495,59 @@ html[data-theme="dark"] .bubble{background:#161624;}
 .p3d-up{right:62px;}
 .p3d-btn[aria-pressed="true"]{border-color:var(--orange);color:var(--orange-deep);}
 .part-3d:not(.ready) .p3d-btn,.part-3d.failed .p3d-btn{display:none;}
+
+/* ============================================================ Home (the screen before a design has started) */
+.main.is-home .composer-wrap{display:none;}
+.home{max-width:760px;margin:0 auto;text-align:left;}
+.home-eyebrow{margin:0 0 6px;font:600 .72rem 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);}
+.home h1{margin:0;font-size:clamp(1.8rem,6vw,2.5rem);line-height:1.1;}
+.home-sub{margin:8px 0 18px;color:var(--ink-soft);}
+.home-card{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:16px;margin:0 0 18px;}
+.home-q{display:block;margin:0 0 8px;font-weight:600;font-size:.95rem;}
+.home-onb-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;}
+.home-onb-foot{display:flex;justify-content:flex-end;margin-top:12px;}
+.home-chips{display:flex;flex-wrap:wrap;gap:8px;}
+.home .chip.on{border-color:var(--orange);color:var(--ink);background:color-mix(in srgb,var(--orange) 14%,transparent);}
+.home .chip.off{opacity:.5;}
+.home .chip small{color:var(--ink-soft);font-size:.72rem;}
+.home-prompt textarea{display:block;width:100%;box-sizing:border-box;min-height:88px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;line-height:1.45;resize:vertical;}
+.home-prompt textarea:focus{outline:2px solid var(--orange);outline-offset:1px;}
+.home-tiers{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0;}
+.home-tiers-lbl{font:600 .72rem 'IBM Plex Mono',monospace;letter-spacing:.06em;color:var(--ink-soft);}
+.home-hint{margin:12px 0 0;color:var(--ink-soft);font-size:.86rem;line-height:1.5;}
+.home-prompt-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;}
+.home-fine{margin:12px 0 0;color:var(--ink-soft);font-size:.76rem;line-height:1.45;}
+.home-head{display:flex;justify-content:space-between;align-items:baseline;margin:24px 0 10px;}
+.home-head h2{margin:0;font-size:1.05rem;}
+.home-link{background:none;border:0;padding:4px 2px;color:var(--orange);font-weight:600;font-size:.86rem;cursor:pointer;}
+.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.home-ex{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;transition:border-color .15s ease,transform .15s ease;}
+.home-ex:hover{border-color:var(--orange);transform:translateY(-1px);}
+.home-ex b{font-size:.92rem;} .home-ex small,.home-recent small{color:var(--ink-soft);font-size:.78rem;}
+.home-thumb{display:block;padding:8px;border-radius:10px;background:#fff;aspect-ratio:84/68;}
+.home-thumb svg{display:block;width:100%;height:100%;}
+.home-thumb.sm{width:54px;flex:none;padding:5px;}
+.home-list{display:grid;gap:8px;}
+.home-recent{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;}
+.home-recent:hover{border-color:var(--orange);}
+.home-recent-t{display:flex;flex-direction:column;flex:1;min-width:0;}
+.home-recent-t b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.94rem;}
+.home .chev{width:18px;height:18px;color:var(--ink-soft);}
+.home-empty{margin:0;color:var(--ink-soft);font-size:.9rem;}
+.home-nav{position:sticky;bottom:0;display:none;grid-template-columns:repeat(4,1fr);gap:4px;margin:26px -14px 0;padding:8px 10px calc(8px + var(--safe-b));border-top:1px solid var(--line);background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+.home-nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border:0;border-radius:10px;background:none;color:var(--ink-soft);font-size:.72rem;font-weight:600;cursor:pointer;}
+.home-nav button.on{color:var(--orange);}
+.home-nav .icon{width:22px;height:22px;}
+@media (min-width:641px){.home-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+@media (max-width:900px){.home-nav{display:grid;}}
+
+/* ============================================================ Engineering state (top of the Specs tab) */
+.est{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 14px;margin:0 0 14px;}
+.est-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;}
+.est-rows{display:grid;gap:4px;}
+.est-rows div{display:flex;justify-content:space-between;gap:12px;font-size:.84rem;}
+.est-rows span{color:var(--ink-soft);} .est-rows b{font-weight:600;text-align:right;}
+.est-note{margin:10px 0 0;color:var(--ink-soft);font-size:.76rem;line-height:1.45;}
+
+.chat-search{display:block;width:calc(100% - 20px);box-sizing:border-box;margin:6px 10px 2px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-size:.86rem;}
+.chat-search:focus{outline:2px solid var(--orange);outline-offset:1px;}

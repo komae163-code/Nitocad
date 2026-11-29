@@ -1,0 +1,19 @@
+--- web_app.py
++++ web_app.py
+@@ -31,6 +31,7 @@
+ import codegen_store
+ import civil_api
+ import fea_api
++import shipping_api
+ import file_api
+ import pcb_api
+ import build_jobs
+@@ -2791,6 +2792,8 @@
+ app.include_router(civil_api.build_router(limiter=limiter))
+ # Finite-element analysis and topology optimization (needs gmsh + CalculiX). See fea_api.py.
+ app.include_router(fea_api.build_router(limiter=limiter))
++# Shipping-crate study: crate pre-design, gauge verdicts and cost per orientation. See shipping_api.py.
++app.include_router(shipping_api.build_router(limiter=limiter))
+ # Owner-only usage metrics (signups, generations). Off until ADMIN_TOKEN is set. See admin_stats.py.
+ app.include_router(admin_stats.build_router(limiter=limiter))
+ # File upload and analysis for CAD Studio (STEP/IGES/BREP, PDF, images). See file_api.py.

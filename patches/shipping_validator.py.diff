@@ -1,0 +1,38 @@
+--- validator.py
++++ validator.py
+@@ -1156,6 +1156,27 @@
+     return result
+ 
+ 
++# ---------------------------------------------------------------------------
++# Shipping crate (shipping_crate): a pre-design sized by the shipping package; says when it fits no standard gauge
++# ---------------------------------------------------------------------------
++
++def validate_shipping_crate(params: dict[str, Any]) -> ValidationResult:
++    """The machine size and mass must be numbers in range. Whether the crate passes a transport gauge comes back as a warning,
++    never an error: a crate that fits nothing is still a valid crate (the study prices the ways out)."""
++    result = ValidationResult()
++    try:
++        from shipping.params import describe_machine_crate
++
++        study = describe_machine_crate(params)
++    except ValueError as exc:
++        result.add_error(str(exc))
++        return result
++    pose = study["poses"][0]
++    if pose["retainedGaugeId"] is None:
++        result.add_warning("This crate fits no standard container or trailer gauge. " + study["headline"])
++    return result
++
++
+ def _aero_notice(result):
+     from aerospace_pack import GEOMETRY_ONLY_NOTICE
+     result.add_warning(GEOMETRY_ONLY_NOTICE)
+@@ -1377,6 +1398,7 @@
+         'feature_tree': validate_feature_tree_params,
+         'pcb_board': validate_pcb_board,
+         'enclosure': validate_enclosure,
++        'shipping_crate': validate_shipping_crate,
+         'airfoil_wing': validate_airfoil_wing,
+         'wing_rib': validate_wing_rib,
+         'fuselage_frame': validate_fuselage_frame,

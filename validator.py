@@ -1,7 +1,6 @@
 """
 Geometric validation and auto-correction for CAD parameters.
 """
-import re as _re_counts
 import re
 from typing import Any
 
@@ -298,26 +297,6 @@ def validate_gear(params: dict[str, Any]) -> ValidationResult:
         elif bore > max_bore:
             result.add_warning(f"Bore {bore:g}mm would cut into the tooth roots, reducing to {max_bore:.1f}mm")
             result.corrections['bore_diameter_mm'] = {'old': params.get('bore_diameter_mm', 5.0), 'new': max_bore}
-            bore = max_bore
-
-    # Backlash: the play of a pair. Zero is allowed (the old behaviour). Over about a third of the circular pitch
-    # the teeth are too thin to carry load.
-    backlash = params.get('backlash_mm', 0.0) or 0.0
-    if backlash < 0:
-        result.add_error(f"Backlash cannot be negative, got {backlash:g}mm")
-    elif module > 0 and backlash > 0.33 * 3.14159 * module:
-        result.add_error(f"Backlash {backlash:g}mm is too large for module {module:g}; keep it under {0.33 * 3.14159 * module:.2f}mm")
-
-    # Keyway: both numbers or neither. It must be narrower than the bore and stop short of the tooth roots.
-    kw = params.get('keyway_width_mm', 0.0) or 0.0
-    kd = params.get('keyway_depth_mm', 0.0) or 0.0
-    if (kw > 0) != (kd > 0):
-        result.add_error("A keyway needs both keyway_width_mm and keyway_depth_mm")
-    elif kw > 0:
-        if kw >= bore:
-            result.add_error(f"Keyway width {kw:g}mm must be smaller than the bore {bore:g}mm")
-        if module > 0 and teeth >= 3 and bore / 2.0 + kd > (module * teeth - 2.5 * module) / 2.0 - 1.0:
-            result.add_error(f"Keyway of depth {kd:g}mm would reach the tooth roots. Use a smaller depth or a larger gear")
 
     return result
 
@@ -354,21 +333,6 @@ def validate_simple_box(params: dict[str, Any]) -> ValidationResult:
         result.add_warning(f"Wall thickness {wall}mm too large, reducing to {new_wall:.1f}mm")
         result.corrections['wall_thickness_mm'] = {'old': wall, 'new': new_wall}
     
-    return result
-
-def validate_tapered_tray(params: dict[str, Any]) -> ValidationResult:
-    """Validate tapered tray parameters: a floor no bigger than the opening, and a wall the tray can hold."""
-    result = ValidationResult()
-    length, width = params.get('length_mm', 800.0), params.get('width_mm', 560.0)
-    base_l, base_w = params.get('bottom_length_mm', 560.0), params.get('bottom_width_mm', 460.0)
-    height, wall = params.get('height_mm', 280.0), params.get('wall_thickness_mm', 2.0)
-    if min(length, width, base_l, base_w, height, wall) <= 0:
-        result.add_error("Every size of a tapered tray must be positive")
-        return result
-    if base_l > length or base_w > width:
-        result.add_error("The floor of a tapered tray cannot be larger than its opening")
-    if wall >= height or 2 * wall >= min(base_l, base_w):
-        result.add_error("The wall is too thick for this tray")
     return result
 
 def validate_connecting_rod(params: dict[str, Any]) -> ValidationResult:
@@ -1136,6 +1100,47 @@ def validate_pcb_board(params: dict[str, Any]) -> ValidationResult:
     return result
 
 
+# ---------------------------------------------------------------------------
+# Electronics enclosure (enclosure): the enclosure package resolves the layout and says what does not fit
+# ---------------------------------------------------------------------------
+
+def validate_enclosure(params: dict[str, Any]) -> ValidationResult:
+    """An enclosure is valid when its board, rotation, ports, cutouts and lid style resolve. Problems the person should
+    look at (board does not fit, stack too tall, cutout above the rim) come back as warnings."""
+    result = ValidationResult()
+    from enclosure.layout import EnclosureInputError, resolve
+
+    try:
+        layout = resolve(params)
+    except EnclosureInputError as exc:
+        result.add_error(str(exc))
+        return result
+    for w in layout.warnings:
+        result.add_warning(w)
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Shipping crate (shipping_crate): a pre-design sized by the shipping package; says when it fits no standard gauge
+# ---------------------------------------------------------------------------
+
+def validate_shipping_crate(params: dict[str, Any]) -> ValidationResult:
+    """The machine size and mass must be numbers in range. Whether the crate passes a transport gauge comes back as a warning,
+    never an error: a crate that fits nothing is still a valid crate (the study prices the ways out)."""
+    result = ValidationResult()
+    try:
+        from shipping.params import describe_machine_crate
+
+        study = describe_machine_crate(params)
+    except ValueError as exc:
+        result.add_error(str(exc))
+        return result
+    pose = study["poses"][0]
+    if pose["retainedGaugeId"] is None:
+        result.add_warning("This crate fits no standard container or trailer gauge. " + study["headline"])
+    return result
+
+
 def _aero_notice(result):
     from aerospace_pack import GEOMETRY_ONLY_NOTICE
     result.add_warning(GEOMETRY_ONLY_NOTICE)
@@ -1277,36 +1282,6 @@ def validate_jet_aircraft(params: dict[str, Any]) -> ValidationResult:
     return result
 
 
-# ---- whole-number counts -------------------------------------------------------------------------------------
-# A count that arrives as 44.0 (an expression, an AI's JSON, a typed "44.0") breaks templates that loop over it:
-# "'float' object cannot be interpreted as an integer". Only real counts are touched: a size such as angle_deg
-# or motor_size_mm has an integer default too, but 22.5 is a perfectly good value for it.
-_COUNT_WORDS = _re_counts.compile(r"count|teeth|stages|blades|throws|^engines$")
-
-
-def is_count_key(name: str) -> bool:
-    return bool(_COUNT_WORDS.search(name)) and not name.endswith(("_mm", "_deg"))
-
-
-def whole_number_counts(part_type: str, params: dict, round_fractions: bool = True) -> tuple[dict, list[str]]:
-    """Float counts become ints. 44.0 silently; 44.6 is rounded and reported unless round_fractions is False, which
-    leaves it for the part's own validator to reject or correct. Returns (params, notes); `params` is a copy only
-    when something changed."""
-    from assembly_planner import default_catalog
-    defaults = default_catalog().get(part_type) or {}
-    out, notes = params, []
-    for k, v in params.items():
-        d = defaults.get(k)
-        if (isinstance(d, int) and not isinstance(d, bool) and is_count_key(k)
-                and isinstance(v, float) and _math.isfinite(v) and (v.is_integer() or round_fractions)):
-            if out is params:
-                out = dict(params)
-            out[k] = int(round(v))
-            if not v.is_integer():
-                notes.append(f"{k} must be a whole number, so {v:g} was rounded to {out[k]}")
-    return out, notes
-
-
 def validate_parameters(part_type, params, description=None):
     """
     Validate parameters for any part type and return (parameters, result).
@@ -1315,7 +1290,6 @@ def validate_parameters(part_type, params, description=None):
     defaults are still corrected when they would break the geometry. `description`
     is the user's text, used to tell the two apart; without it every correction applies.
     """
-    params, _ = whole_number_counts(part_type, params, round_fractions=False)   # 44.0 -> 44 before the validator looks
     validators = {
         'motor_mount': validate_motor_mount,
         'l_bracket': validate_l_bracket,
@@ -1324,7 +1298,6 @@ def validate_parameters(part_type, params, description=None):
         'gear': validate_gear,
         'bearing': validate_bearing,
         'simple_box': validate_simple_box,
-        'tapered_tray': validate_tapered_tray,
         'connecting_rod': validate_connecting_rod,
         'crankshaft': validate_crankshaft,
         'road_segment': validate_road_segment,
@@ -1356,6 +1329,8 @@ def validate_parameters(part_type, params, description=None):
         'building': validate_building_params,
         'feature_tree': validate_feature_tree_params,
         'pcb_board': validate_pcb_board,
+        'enclosure': validate_enclosure,
+        'shipping_crate': validate_shipping_crate,
         'airfoil_wing': validate_airfoil_wing,
         'wing_rib': validate_wing_rib,
         'fuselage_frame': validate_fuselage_frame,
@@ -1394,13 +1369,7 @@ def validate_parameters(part_type, params, description=None):
             else:
                 corrected_params[param] = correction['new']
 
-        if not result.errors:                       # a fraction the validator neither rejected nor corrected: round it
-            corrected_params, count_notes = whole_number_counts(part_type, corrected_params)
-            result.warnings.extend(count_notes)
         return corrected_params, result
     else:
         # No validator, return as-is
-        params, count_notes = whole_number_counts(part_type, params)
-        result = ValidationResult()
-        result.warnings.extend(count_notes)
-        return params, result
+        return params, ValidationResult()

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>CAD Studio | NitoCAD</title>
+<title>Workspace | NitoCAD</title>
 <meta name="description" content="Design CAD parts by chatting. Preview parts for free, change them as often as you like, and generate STEP, IGES, DXF and PDF files when you are ready.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,14 +15,14 @@
 <link rel="canonical" href="https://nitocad.vercel.app/studio.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NitoCAD">
-<meta property="og:title" content="CAD Studio | NitoCAD">
+<meta property="og:title" content="Workspace | NitoCAD">
 <meta property="og:description" content="Design CAD parts by chatting. Preview parts for free, change them as often as you like, and generate STEP, IGES, DXF and PDF files when you are ready.">
 <meta property="og:url" content="https://nitocad.vercel.app/studio.html">
 <meta property="og:image" content="https://nitocad.vercel.app/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="CAD Studio | NitoCAD">
+<meta name="twitter:title" content="Workspace | NitoCAD">
 <meta name="twitter:description" content="Design CAD parts by chatting. Preview parts for free, change them as often as you like, and generate STEP, IGES, DXF and PDF files when you are ready.">
 <meta name="twitter:image" content="https://nitocad.vercel.app/og-image.png">
 <!-- seo:end -->
@@ -37,23 +37,25 @@
   </div>
   <div class="gate-body">
     <div class="gate-card">
-      <span class="eyebrow">CAD Studio</span>
-      <h1>Design parts by talking to them.</h1>
-      <p>Sign in to open a chat workspace for CAD. Describe a part and change it as many times as you like for free. Generate the final files only when it looks right, then anchor it on BOT Chain.</p>
+      <span class="eyebrow">Workspace</span>
+      <h1>From your idea to an engineered design.</h1>
+      <p>Sign up or sign in to open your Workspace. Describe what you want to build, settle the requirements with NitoCAD, and read PASS, FAIL or UNKNOWN on every revision. Change it as often as you like for free and generate the final files only when it looks right.</p>
       <ul class="gate-list">
-        <li><svg class="icon" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>One chat per design, with every version kept</li>
-        <li><svg class="icon" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>STEP, IGES, DXF and PDF from the same conversation</li>
-        <li><svg class="icon" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>Optional on-chain proof that you designed it first</li>
+        <li><svg class="icon" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>One project per design, with every revision kept</li>
+        <li><svg class="icon" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>STEP, IGES, DXF and PDF from the same project</li>
       </ul>
       <div class="gate-actions">
-        <button type="button" class="btn btn-primary" id="gateWallet">Connect wallet</button>
+        <button type="button" class="btn btn-google" id="gateSignUp" style="display:none">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#9B9B9B" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.4-4.7 7l7.3 5.7c4.3-4 6.8-9.9 6.8-17.2z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.7 2.3-8.6 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+          Sign up with Google
+        </button>
         <button type="button" class="btn btn-google" id="gateGoogle" style="display:none">
           <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#9B9B9B" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.4-4.7 7l7.3 5.7c4.3-4 6.8-9.9 6.8-17.2z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.7 2.3-8.6 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
-          Continue with Google
+          Sign in with Google
         </button>
+        <p class="gate-bonus" id="gateBonus" style="display:none;margin:10px 0 0;font-size:13px;opacity:.8">New here? Sign up and get <b data-signup-bonus>250</b> free credits.</p>
       </div>
       <div class="gate-err" id="gateErr" role="alert"></div>
-      <div class="gate-note">Signing in with a wallet is a free signature. No gas, nothing on-chain.</div>
     </div>
   </div>
 </section>
@@ -78,16 +80,19 @@
       <button type="button" class="side-asm" id="openAsm">Assembly</button>
       <button type="button" class="side-asm" data-tool="aerospace">Aerospace</button>
       <button type="button" class="side-asm" data-tool="civil">Civil tools</button>
+      <button type="button" class="side-asm" data-tool="analysis">Stress analysis</button>
+      <button type="button" class="side-asm" data-tool="learn">Learn</button>
       <button type="button" class="side-asm" data-tool="import">Import and edit</button>
       <button type="button" class="side-asm" data-tool="refine">Prompt refine</button>
     </div>
+    <input type="search" id="chatSearch" class="chat-search" placeholder="Search your designs" aria-label="Search your designs" autocomplete="off" hidden>
     <nav class="chat-list" id="chatList" aria-label="Chats"></nav>
     <div class="side-foot">
       <div class="acct">
         <span class="avatar" id="avatar">N</span>
         <div class="acct-meta">
           <div class="acct-name" id="acctName">Signed in</div>
-          <div class="acct-sub" id="acctSub">BOT Chain</div>
+          <div class="acct-sub" id="acctSub">Google</div>
         </div>
       </div>
       <div class="foot-row">
@@ -103,7 +108,6 @@
         <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
       </button>
       <h2 id="chatTitle">New design</h2>
-      <span class="chain-dot" title="Payments and anchoring settle on BOT Chain">BOT Chain</span>
       <button type="button" class="credit-chip" id="creditChip" aria-label="AI usage">
         <span class="dot"></span><span id="creditNum">-</span><span class="lbl">AI used</span>
       </button>
@@ -137,7 +141,7 @@
         </button>
         <input type="file" id="fileInput" hidden accept=".step,.stp,.iges,.igs,.brep,.pdf,.png,.jpg,.jpeg,.webp,.stl,.obj,.glb,.gltf,.3mf,.dxf,.svg,.kicad_pcb,.zip,.gbr,.ger,.gtl,.gbl,.gts,.gbs,.gto,.gbo,.gtp,.gbp,.gko,.gm1,.gm2,.gml,.g1,.g2,.g3,.g4,.drl,.xln,.exc">
         <textarea id="input" rows="1" placeholder="Describe a part, or attach a file" aria-label="Message"></textarea>
-        <button type="button" class="send" id="send" aria-label="Send" disabled>
+        <button type="button" class="send" id="send" aria-label="Send">
           <svg class="icon" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
         </button>
       </div>
@@ -257,7 +261,6 @@
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" aria-selected="true" data-tab="specs">Specs</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="files">Files</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="chain">On-chain</button>
     </div>
     <div class="panel" id="panel"></div>
   </section>

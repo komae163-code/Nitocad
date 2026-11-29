@@ -27,12 +27,11 @@ import botchain_pay
 import admin_stats
 import chat_api
 import vehicle_api
-import codegen_api
-import codegen_store
 import civil_api
+import fea_api
+import shipping_api
 import file_api
 import pcb_api
-import build_jobs
 import chat_store
 import bachs_pay
 import paystack_pay
@@ -56,17 +55,6 @@ async def lifespan(app: FastAPI):
     db.init_db()
     chat_store.configure(db.get_conn)
     chat_store.init_tables()
-    build_jobs.configure(db.get_conn)
-    build_jobs.init_tables()
-    codegen_store.configure(db.get_conn)
-    codegen_store.init_tables()
-    try:                                  # run again any background build a restart interrupted
-        import asyncio
-        resumed = app.state.resume_jobs(asyncio.get_running_loop()) if hasattr(app.state, "resume_jobs") else 0
-        if resumed:
-            logger.info("resumed background builds", extra={"count": resumed})
-    except Exception:  # noqa: BLE001
-        logger.exception("background build resume failed")
     logger.info(
         "starting nitocad api",
         extra={"environment": settings.ENVIRONMENT, "r2_configured": settings.r2_configured},
@@ -91,7 +79,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Natural Language to CAD",
-    version="2.0.0+vehicle-shells-multipart",   # shown by /healthz: confirms which build is live
+    version="2.0.0",
     lifespan=lifespan,
     # Hide interactive docs in production by default - flip DOCS_ENABLED
     # (via ENVIRONMENT) if you want them public; they leak the full
@@ -2779,15 +2767,15 @@ async def readyz():
 
 
 # CAD Studio chats: server-stored conversations. See chat_api.py.
-_chat_router = chat_api.build_router(generator=generator, limiter=limiter)
-app.state.resume_jobs = _chat_router.resume_jobs
-app.include_router(_chat_router)
+app.include_router(chat_api.build_router(generator=generator, limiter=limiter))
 # Vehicle parts: summary, exploded view, package. See vehicle_api.py.
 app.include_router(vehicle_api.build_router(limiter=limiter))
-# Code-first CAD: the AI writes CadQuery once, sliders re-run it free. Runs AI-written code in a sandbox, see CHANGES_codegen_spike.md.
-app.include_router(codegen_api.build_router(limiter=limiter))
 # Civil calculations (terrain, earthworks, hydraulics, walls). See civil_api.py.
 app.include_router(civil_api.build_router(limiter=limiter))
+# Finite-element analysis and topology optimization (needs gmsh + CalculiX). See fea_api.py.
+app.include_router(fea_api.build_router(limiter=limiter))
+# Shipping-crate study: crate pre-design, gauge verdicts and cost per orientation. See shipping_api.py.
+app.include_router(shipping_api.build_router(limiter=limiter))
 # Owner-only usage metrics (signups, generations). Off until ADMIN_TOKEN is set. See admin_stats.py.
 app.include_router(admin_stats.build_router(limiter=limiter))
 # File upload and analysis for CAD Studio (STEP/IGES/BREP, PDF, images). See file_api.py.

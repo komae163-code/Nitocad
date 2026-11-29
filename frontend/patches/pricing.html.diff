@@ -1,0 +1,24 @@
+--- frontend/pricing.html
++++ frontend/pricing.html
+@@ -172,6 +172,7 @@
+         <button type="button" class="btn btn-ghost" data-subscribe="max">Subscribe to Max</button>
+       </section>
+     </div>
++    <p id="planNote" role="status" hidden style="margin:12px 0;color:var(--ink-soft);font-size:.9rem;line-height:1.5"></p>
+     <div class="msg" id="msg" role="status" aria-live="polite"></div>
+ 
+     <h2 class="section">Compare plans</h2>
+@@ -270,6 +271,13 @@
+         if (btn && !plan.available) { btn.dataset.unavailable = "1"; btn.disabled = true; btn.textContent = "Coming soon"; }
+       });
+       renderPacks(data.topup_packs || {});
++      /* say why the buttons are off, instead of leaving a page that looks broken */
++      var known = ["pro", "max"].filter(function (p) { return data.plans[p]; });
++      var note = $("#planNote");
++      if (note && known.length && known.every(function (p) { return !data.plans[p].available; })) {
++        note.hidden = false;
++        note.textContent = "Paid plans are not open for purchase yet. What is free today still works.";
++      }
+     }).catch(function () { /* keep the fallback text */ });
+   }
+ 

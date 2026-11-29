@@ -67,6 +67,20 @@ class Settings(BaseSettings):
     RATE_LIMIT_CIVIL: str = "60/minute"
     CIVIL_MAX_SURVEY_POINTS: int = 3000
 
+    # Finite-element analysis and topology optimization (fea/, fea_api.py). Needs gmsh and CalculiX on the
+    # server; with either missing the routes answer 503 naming what is missing. No credit is charged.
+    RATE_LIMIT_FEA: str = "20/minute"
+    FEA_MAX_STEP_BYTES: int = 20 * 1024 * 1024
+    FEA_MAX_CONCURRENT: int = 1             # analyses solving at once (CPU heavy); the rest queue
+    FEA_MAX_ACTIVE_PER_USER: int = 2        # queued + running per account
+    FEA_SOLVE_TIMEOUT_SECONDS: int = 300    # one CalculiX run
+    FEA_JOB_MAX_SECONDS: int = 1800         # a whole job (a topology run is many solves)
+    FEA_JOB_TTL_SECONDS: int = 3600         # finished jobs are forgotten after this
+
+    # Shipping-crate study (shipping/, shipping_api.py): pure arithmetic, no external tools. No credit is charged.
+    RATE_LIMIT_SHIPPING: str = "30/minute"
+    SHIPPING_MAX_FILE_BYTES: int = 25 * 1024 * 1024
+
     # File upload and analysis in CAD Studio (STEP/IGES/BREP, PDF, images). Free for now,
     # so these limits are what protect the server and the vision model bill.
     FILE_MAX_UPLOAD_MB: int = 15
@@ -384,17 +398,6 @@ class Settings(BaseSettings):
     # Wall-clock limit for planning one vehicle message (all model retries together). The browser waits 170 s. One model
     # call is still limited only by AI_TIMEOUT_SECONDS. A timeout builds nothing and charges nothing.
     VEHICLE_PLAN_TIME_BUDGET_S: float = 120.0
-    # Background builds: a turn runs as a saved job the person can leave and come back to. The browser waits up to
-    # BACKGROUND_INLINE_WAIT_S for a quick answer (so short replies feel as before), then shows progress instead.
-    # BACKGROUND_PLAN_BUDGET_S replaces VEHICLE_PLAN_TIME_BUDGET_S inside a job; BACKGROUND_JOB_MAX_S stops a job that
-    # runs too long. One model call is still limited by AI_TIMEOUT_SECONDS. Workers are threads in this process: with
-    # several web workers each runs its own jobs, and a job left running by a restart is run again at startup.
-    BACKGROUND_BUILDS: bool = True
-    BACKGROUND_INLINE_WAIT_S: float = 20.0
-    BACKGROUND_PLAN_BUDGET_S: float = 900.0
-    BACKGROUND_JOB_MAX_S: float = 3600.0
-    BACKGROUND_MAX_WORKERS: int = 2
-    BACKGROUND_MAX_ACTIVE_PER_USER: int = 3
     # Built vehicle packages are kept this many seconds so a repeat download does not rebuild them. 0 turns the cache off.
     # Per process: with several workers each keeps its own copy. Payment is always checked before the cache is used.
     VEHICLE_PACKAGE_CACHE_TTL_S: int = 900

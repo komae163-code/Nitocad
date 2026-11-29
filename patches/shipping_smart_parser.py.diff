@@ -1,0 +1,20 @@
+--- smart_parser.py
++++ smart_parser.py
+@@ -896,6 +896,17 @@
+             material=None, operations=[], assembly_parts=[], confidence=0.8, warnings=[]
+         )
+ 
++    # A case for a known dev board ("a case for a Raspberry Pi 4 with vents") or a shipping crate for a machine of given size and
++    # mass are routed to the enclosure and shipping packs, which size them. Anything else falls through to the planner below.
++    from enclosure.intent import enclosure_request
++    from shipping.intent import crate_request
++    for hit in (enclosure_request(description), crate_request(description)):
++        if hit:
++            return ParsedParameters(
++                part_type=hit['part_type'], parameters=hit['parameters'], material=extract_material(description),
++                operations=[], assembly_parts=[], confidence=0.8, warnings=list(hit['warnings'])
++            )
++
+     # Extract all data
+     dimensions = extract_all_dimensions(description)
+     patterns = extract_hole_patterns(description)

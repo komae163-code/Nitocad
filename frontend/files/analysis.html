@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta name="robots" content="noindex, follow">
+<script>(function(){var e=/[?&]embed=1/.test(location.search);if(e)document.documentElement.classList.add("embed");else if(top===self){var n=location.pathname.split("/").pop().replace(".html","");location.replace("studio.html#tool="+n);}})();</script>
+<style>html.embed header,html.embed footer,html.embed .topnav,html.embed nav.wrap{display:none!important}html.embed body{padding-top:0!important}</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stress analysis | NitoCAD</title>
+<meta name="description" content="Check a part under load: stress, movement and where material can be removed. Finite-element analysis of a STEP file.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1C1C1E;--ink-soft:#5E5E63;--orange:#1C1C1E;--dot:#E8601C;--orange-deep:#0E0E10;--paper:#FAFAF8;--fog:#F0F0EE;--line:#E3E3E0;--ok:#13794f;--bad:#b3261e;--radius:12px;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;}
+  a{color:var(--orange-deep);}
+  h1,h2,h3{font-family:'Fraunces',serif;font-weight:700;margin:0;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px;}
+  header{border-bottom:1px solid var(--line);}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;}
+  .logo{font-family:'Fraunces',serif;font-style:italic;font-size:1.4rem;text-decoration:none;color:var(--ink);}
+  .logo span{color:var(--dot);}
+  nav a{margin-left:18px;text-decoration:none;color:var(--ink-soft);font-size:.92rem;font-weight:500;}
+  main{padding:28px 0 72px;}
+  h1{font-size:2.1rem;margin-bottom:6px;}
+  .lead{color:var(--ink-soft);font-weight:600;max-width:70ch;margin:0 0 18px;}
+  .banner{background:#fff6e5;border:1px solid #f0d9a8;border-radius:var(--radius);padding:12px 16px;font-size:.9rem;margin-bottom:18px;}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;border-bottom:1px solid var(--line);}
+  .tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:600 .95rem 'IBM Plex Sans',sans-serif;color:var(--ink-soft);cursor:pointer;}
+  .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--orange);}
+  .panel{display:none;} .panel.on{display:block;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px;}
+  .card h3{font-size:1.15rem;margin-bottom:10px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;}
+  label{display:flex;flex-direction:column;font-size:.82rem;font-weight:600;color:var(--ink-soft);gap:4px;}
+  input,select,textarea{font:400 .95rem 'IBM Plex Sans',sans-serif;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);background:#fff;width:100%;}
+  textarea{font-family:'IBM Plex Mono',monospace;font-size:.82rem;min-height:130px;resize:vertical;}
+  .btn{display:inline-flex;align-items:center;padding:10px 18px;border-radius:999px;border:1.5px solid var(--orange);background:var(--orange);color:#fff;font:600 .9rem 'IBM Plex Sans',sans-serif;cursor:pointer;}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--ink);}
+  .btn:disabled{opacity:.5;cursor:wait;}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center;}
+  .out{margin-top:14px;}
+  table{border-collapse:collapse;width:100%;font-size:.85rem;}
+  th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap;}
+  th:first-child,td:first-child{text-align:left;}
+  th{color:var(--ink-soft);font-weight:600;}
+  .scroll{overflow-x:auto;max-height:340px;overflow-y:auto;}
+  .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 18px;}
+  .kv div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;font-size:.9rem;gap:10px;}
+  .kv b{font-family:'IBM Plex Mono',monospace;font-weight:500;}
+  .pass{color:var(--ok);font-weight:700;} .fail{color:var(--bad);font-weight:700;} .info{color:var(--ink-soft);font-weight:700;}
+  .err{background:#fdecea;border:1px solid #f5c2bd;color:#7a1c14;border-radius:8px;padding:10px 12px;font-size:.9rem;}
+  .warn{background:#fff6e5;border:1px solid #f0d9a8;border-radius:8px;padding:8px 12px;font-size:.88rem;margin-top:8px;}
+  .note{color:var(--ink-soft);font-size:.85rem;margin-top:8px;}
+  svg.chart{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;}
+  details{margin-bottom:14px;} summary{cursor:pointer;font-weight:600;}
+  #gate{display:none;text-align:center;padding:60px 0;}
+  @media(max-width:700px){h1{font-size:1.6rem;} nav a:not(:last-child){display:none;}}
+  .rowbox{display:grid;grid-template-columns:minmax(220px,1.3fr) repeat(auto-fit,minmax(90px,1fr)) auto;gap:10px;align-items:end;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;background:var(--fog);}
+  .rowbox .xbtn{background:none;border:0;color:var(--bad);font-weight:700;cursor:pointer;padding:6px 8px;}
+  .seg{display:flex;gap:8px;flex-wrap:wrap;} .seg label{flex-direction:row;align-items:center;font-size:.92rem;color:var(--ink);font-weight:600;gap:6px;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;background:#fff;width:auto;}
+  .seg input{width:auto;}
+  #steps{margin:10px 0 0;padding-left:18px;color:var(--ink-soft);font-size:.9rem;} #steps li:last-child{color:var(--ink);font-weight:600;}
+  #viewWrap{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#EDF2F4;}
+  #view{width:100%;height:min(62vh,520px);display:block;touch-action:none;}
+  #legend{display:flex;align-items:center;gap:10px;margin:10px 0 4px;font:500 .8rem 'IBM Plex Mono',monospace;color:var(--ink-soft);}
+  #legendBar{flex:1;height:12px;border-radius:6px;border:1px solid var(--line);}
+  .tools{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:.9rem;}
+  .tools label{flex-direction:row;align-items:center;gap:6px;width:auto;color:var(--ink);font-weight:600;} .tools select,.tools input[type=range]{width:auto;}
+  .check{display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line);padding:6px 0;font-size:.9rem;} .check b{min-width:3.2em;}
+  @media(max-width:700px){.rowbox{grid-template-columns:1fr 1fr;} .rowbox .wide{grid-column:1/-1;}}
+
+</style>
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script><link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<header><div class="wrap"><a href="index.html" class="logo">Nit<span>o</span>CAD</a>
+<nav><a href="studio.html">Workspace</a><a href="pricing.html">Pricing</a><a href="civil.html">Civil</a><a href="aerospace.html">Aerospace</a></nav></div></header>
+
+<main><div class="wrap">
+  <div id="gate"><h2>Sign in to use stress analysis</h2><p class="lead" style="margin:10px auto 18px">It uses your NitoCAD account.</p><a class="btn" href="studio.html">Sign in through Workspace</a></div>
+
+  <div id="app" style="display:none">
+    <h1>Stress analysis</h1>
+    <p class="lead">Check a part under load. Upload a STEP file, say which faces are fixed and where the force acts, and see the stress and how far it moves.</p>
+    <div class="banner"><b>An engineering aid, not a sign-off.</b> This is a linear-elastic, single-part analysis: no contact, plasticity, buckling, fatigue or heat. Stress at fixed faces and at small loaded areas is a numerical hot spot that keeps growing as the mesh is refined, so read stress away from them.</div>
+    <div id="toolsMissing" class="err" style="display:none" role="alert"></div>
+
+    <div class="card">
+      <h3>1. The part</h3>
+      <label>STEP file (one solid)<input type="file" id="file" accept=".step,.stp"></label>
+      <p class="note" id="fileInfo">No file chosen. The file's own units are read, and the model is solved in metres.</p>
+      <div class="grid" style="margin-top:10px"><label>Longest side of the part, mm (optional)<input id="extent" inputmode="decimal" placeholder="for example 1000"></label></div>
+      <p class="note">If you give this, the run stops when the file's real size is not within 5 %. It catches a file saved in the wrong units before you trust a number.</p>
+    </div>
+
+    <div class="card">
+      <h3>2. Material</h3>
+      <div class="grid">
+        <label>Material<select id="matSel"></select></label>
+      </div>
+      <div class="grid" id="matCustom" style="display:none;margin-top:10px">
+        <label>Young's modulus, GPa<input id="mE" inputmode="decimal"></label>
+        <label>Poisson's ratio<input id="mNu" inputmode="decimal" value="0.3"></label>
+        <label>Density, kg/m3<input id="mRho" inputmode="decimal"></label>
+        <label>Yield strength, MPa (optional)<input id="mY" inputmode="decimal"></label>
+      </div>
+      <p class="note" id="matNote">Values come from the NitoCAD material table. Polymers and wood are treated as one uniform material, so results are indicative only.</p>
+    </div>
+
+    <div class="card">
+      <h3>3. Fixed faces</h3>
+      <p class="note">Where the part is held. It cannot move there.</p>
+      <div id="supports"></div>
+      <div class="row"><button class="btn ghost" type="button" id="addSupport">Add a fixed face</button></div>
+    </div>
+
+    <div class="card">
+      <h3>4. Loads</h3>
+      <p class="note">A force spread evenly over a face. Use minus for the opposite direction. Z is up in the model's own axes.</p>
+      <div id="loads"></div>
+      <div class="row"><button class="btn ghost" type="button" id="addLoad">Add a load</button></div>
+    </div>
+
+    <div class="card">
+      <h3>5. What to run</h3>
+      <div class="seg" role="radiogroup" aria-label="Analysis type">
+        <label><input type="radio" name="mode" value="static" checked> Check stress and movement</label>
+        <label><input type="radio" name="mode" value="topology"> Find where material can be removed</label>
+      </div>
+      <div class="grid" style="margin-top:12px" id="staticOpts">
+        <label>Element type<select id="order"><option value="2" selected>Second-order (accurate stress)</option><option value="1">First-order (fast, too stiff)</option></select></label>
+        <label>Mesh size, mm (optional)<input id="meshSize" inputmode="decimal" placeholder="automatic"></label>
+      </div>
+      <div class="grid" style="margin-top:12px;display:none" id="topoOpts">
+        <label>Material to keep, %<input id="tVol" inputmode="decimal" value="40"></label>
+        <label>Iterations (up to 200)<input id="tIter" inputmode="numeric" value="30"></label>
+        <label>Smallest feature, mm (optional)<input id="tFeat" inputmode="decimal" placeholder="none"></label>
+        <label>Mesh size, mm (optional)<input id="tMesh" inputmode="decimal" placeholder="automatic"></label>
+      </div>
+      <p class="note" id="modeNote">Second-order elements give trustworthy stress. First-order elements are far too stiff in bending and under-predict stress.</p>
+      <div class="row"><button class="btn" type="button" id="run">Run analysis</button><button class="btn ghost" type="button" id="cancel" style="display:none">Cancel</button></div>
+      <ol id="steps" role="status" aria-live="polite" aria-label="Progress"></ol>
+      <div id="runErr" role="alert"></div>
+    </div>
+
+    <div class="card" id="results" style="display:none">
+      <h3 id="resTitle">Result</h3>
+      <div id="kv"></div>
+      <div id="warns"></div>
+      <div class="tools" id="viewTools"></div>
+      <div id="viewWrap"><canvas id="view" role="img" aria-label="3D view of the result. Drag to rotate, scroll to zoom."></canvas></div>
+      <div id="legend"><span id="legMin"></span><div id="legendBar"></div><span id="legMax"></span></div>
+      <p class="note" id="legNote"></p>
+      <div id="chart"></div>
+      <div class="row"><button class="btn ghost" type="button" id="dl">Download result (JSON)</button></div>
+      <p class="note" id="scope"></p>
+    </div>
+  </div>
+</div></main>
+
+<script src="config.js"></script>
+<script src="auth.js"></script>
+<script src="analysis-core.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="analysis.js"></script>
+</body>
+</html>

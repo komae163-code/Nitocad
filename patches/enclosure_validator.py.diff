@@ -1,0 +1,37 @@
+--- validator.py
++++ validator.py
+@@ -1136,6 +1136,26 @@
+     return result
+ 
+ 
++# ---------------------------------------------------------------------------
++# Electronics enclosure (enclosure): the enclosure package resolves the layout and says what does not fit
++# ---------------------------------------------------------------------------
++
++def validate_enclosure(params: dict[str, Any]) -> ValidationResult:
++    """An enclosure is valid when its board, rotation, ports, cutouts and lid style resolve. Problems the person should
++    look at (board does not fit, stack too tall, cutout above the rim) come back as warnings."""
++    result = ValidationResult()
++    from enclosure.layout import EnclosureInputError, resolve
++
++    try:
++        layout = resolve(params)
++    except EnclosureInputError as exc:
++        result.add_error(str(exc))
++        return result
++    for w in layout.warnings:
++        result.add_warning(w)
++    return result
++
++
+ def _aero_notice(result):
+     from aerospace_pack import GEOMETRY_ONLY_NOTICE
+     result.add_warning(GEOMETRY_ONLY_NOTICE)
+@@ -1356,6 +1376,7 @@
+         'building': validate_building_params,
+         'feature_tree': validate_feature_tree_params,
+         'pcb_board': validate_pcb_board,
++        'enclosure': validate_enclosure,
+         'airfoil_wing': validate_airfoil_wing,
+         'wing_rib': validate_wing_rib,
+         'fuselage_frame': validate_fuselage_frame,

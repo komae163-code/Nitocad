@@ -1,0 +1,14 @@
+--- studio_templates.py
++++ studio_templates.py
+@@ -120,6 +120,11 @@
+        "Try: add a vent slot", _part("simple_box", {"length_mm": 100, "width_mm": 80, "height_mm": 50, "wall_thickness_mm": 3}, "ABS")),
+     _T("tube-20", "Round tube", "enclosures", "20 mm outside, 2 mm wall, 100 mm long.", ("Tube",),
+        "Try: make it square", _part("tube", {"outer_diameter_mm": 20, "wall_thickness_mm": 2, "length_mm": 100}, "6061")),
++    # ---- electronics enclosures (the enclosure pack)
++    _T("enclosure-rpi4b", "Raspberry Pi 4 B case", "enclosures", "Printable case and lid sized to a Raspberry Pi 4 B, with port cutouts, standoffs and four lid screws.",
++       ("Electronics",), "Try: add vents on the lid", _part("enclosure", {"board": "rpi4b", "lid_style": "screw"})),
++    _T("enclosure-uno", "Arduino Uno case", "enclosures", "Printable case and snap-fit lid sized to an Arduino Uno R3, with USB and power jack cutouts.",
++       ("Electronics",), "Try: add vents on the north wall", _part("enclosure", {"board": "uno-r3", "lid_style": "slip"})),
+     # ---- assemblies
+     _T("asm-gear-shaft", "Gear on a shaft", "assemblies", "A 20 tooth gear fitted on an 8 mm shaft.", ("2 parts",),
+        "Try: use 30 teeth", _assembly([

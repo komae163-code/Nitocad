@@ -153,3 +153,36 @@ def test_bad_choices_never_break_a_plan():
     from conversation import coerce_plan
     plan = coerce_plan({"intent": "answer", "reply": "Which size?", "choices": "nope"}, None)
     assert plan.choices == [] and plan.reply == "Which size?"
+
+
+# ---- coupled assemblies reach the build as coupled, whichever way the parts arrive
+def test_parts_that_carry_mates_are_coupled_not_rowed():
+    out = cv._clean_assembly_params({"parts": [
+        {"name": "base", "part_type": "flat_plate", "parameters": {}},
+        {"name": "cap", "part_type": "flat_plate", "parameters": {}, "mate": {"type": "face", "to": "base", "face": "+Z"}}]})
+    assert out["layout"] == "coupled" and out["parts"][1]["mate"]["to"] == "base"
+
+
+def test_a_plain_parts_list_is_still_a_row():
+    out = cv._clean_assembly_params({"parts": [
+        {"part_type": "flat_plate", "parameters": {}}, {"part_type": "flat_plate", "parameters": {}}]})
+    assert out["layout"] == "row"
+
+
+def test_a_repeated_coupled_part_keeps_its_count_and_spacing():
+    out = cv._clean_assembly_params({"layout": "coupled", "parts": [
+        {"name": "rail", "part_type": "flat_plate", "parameters": {}},
+        {"name": "bolt", "part_type": "flat_plate", "parameters": {}, "count": 4, "spacing": [40, 0, 0],
+         "mate": {"type": "face", "to": "rail", "face": "+Z"}}]})
+    assert out["parts"][1]["count"] == 4 and out["parts"][1]["spacing"] == [40, 0, 0]
+    import pytest
+    with pytest.raises(ValueError):
+        cv._clean_assembly_params({"layout": "coupled", "parts": [
+            {"name": "rail", "part_type": "flat_plate", "parameters": {}},
+            {"name": "bolt", "part_type": "flat_plate", "parameters": {}, "count": 4,
+             "mate": {"type": "face", "to": "rail", "face": "+Z"}}]})
+
+
+def test_the_planner_prompt_offers_coupling_and_says_when_to_use_it():
+    p = cv.build_system_prompt("")
+    assert "COUPLED ASSEMBLY" in p and "Never use it when they only want parts laid out apart" in p

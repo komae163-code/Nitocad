@@ -1,0 +1,18 @@
+--- Dockerfile	2026-11-18 13:41:59.000000000 +0000
++++ Dockerfile	2026-11-23 11:09:54.258389340 +0000
+@@ -23,6 +23,15 @@
+     libxext6 \
+     && rm -rf /var/lib/apt/lists/*
+ 
++# Finite-element analysis (fea/): CalculiX runs as its own process, gmsh is the pip module (see requirements.txt).
++# The extra libraries are the ones the gmsh wheel loads on a slim image. If this layer fails the app still starts:
++# /fea/status then reports what is missing and the /fea routes answer 503.
++RUN apt-get update \
++    && (apt-get install -y --no-install-recommends calculix-ccx libglu1-mesa libxcursor1 libxft2 libxinerama1 libfontconfig1 \
++        || echo "WARNING: CalculiX/gmsh system libraries failed to install - /fea will report them missing") \
++    && rm -rf /var/lib/apt/lists/* \
++    && (ccx -v 2>&1 | head -3 || echo "WARNING: ccx not on PATH")
++
+ # KiCad (PCB pack): kicad-cli runs the REAL design-rule check and exports Gerbers /
+ # drill / position / STEP; kicad-footprints is the official footprint library the
+ # blocks resolve real parts from (USB-C, TQFP-32, ...); python3-kicad gives the

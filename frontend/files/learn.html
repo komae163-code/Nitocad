@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta name="robots" content="noindex, follow">
+<script>(function(){var e=/[?&]embed=1/.test(location.search);if(e)document.documentElement.classList.add("embed");else if(top===self){var n=location.pathname.split("/").pop().replace(".html","");location.replace("studio.html#tool="+n);}})();</script>
+<style>html.embed header,html.embed footer,html.embed .topnav,html.embed nav.wrap{display:none!important}html.embed body{padding-top:0!important}</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learn | NitoCAD</title>
+<meta name="description" content="Short lessons on describing a part, dimensions, requirements, manufacturing checks and file formats.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1C1C1E;--ink-soft:#5E5E63;--orange:#1C1C1E;--dot:#E8601C;--orange-deep:#0E0E10;--paper:#FAFAF8;--fog:#F0F0EE;--line:#E3E3E0;--ok:#13794f;--bad:#b3261e;--radius:12px;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;}
+  a{color:var(--orange-deep);}
+  h1,h2,h3{font-family:'Fraunces',serif;font-weight:700;margin:0;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px;}
+  header{border-bottom:1px solid var(--line);}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;}
+  .logo{font-family:'Fraunces',serif;font-style:italic;font-size:1.4rem;text-decoration:none;color:var(--ink);}
+  .logo span{color:var(--dot);}
+  nav a{margin-left:18px;text-decoration:none;color:var(--ink-soft);font-size:.92rem;font-weight:500;}
+  main{padding:28px 0 72px;}
+  h1{font-size:2.1rem;margin-bottom:6px;}
+  .lead{color:var(--ink-soft);font-weight:600;max-width:70ch;margin:0 0 18px;}
+  .banner{background:#fff6e5;border:1px solid #f0d9a8;border-radius:var(--radius);padding:12px 16px;font-size:.9rem;margin-bottom:18px;}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;border-bottom:1px solid var(--line);}
+  .tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:600 .95rem 'IBM Plex Sans',sans-serif;color:var(--ink-soft);cursor:pointer;}
+  .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--orange);}
+  .panel{display:none;} .panel.on{display:block;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px;}
+  .card h3{font-size:1.15rem;margin-bottom:10px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;}
+  label{display:flex;flex-direction:column;font-size:.82rem;font-weight:600;color:var(--ink-soft);gap:4px;}
+  input,select,textarea{font:400 .95rem 'IBM Plex Sans',sans-serif;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);background:#fff;width:100%;}
+  textarea{font-family:'IBM Plex Mono',monospace;font-size:.82rem;min-height:130px;resize:vertical;}
+  .btn{display:inline-flex;align-items:center;padding:10px 18px;border-radius:999px;border:1.5px solid var(--orange);background:var(--orange);color:#fff;font:600 .9rem 'IBM Plex Sans',sans-serif;cursor:pointer;}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--ink);}
+  .btn:disabled{opacity:.5;cursor:wait;}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center;}
+  .out{margin-top:14px;}
+  table{border-collapse:collapse;width:100%;font-size:.85rem;}
+  th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap;}
+  th:first-child,td:first-child{text-align:left;}
+  th{color:var(--ink-soft);font-weight:600;}
+  .scroll{overflow-x:auto;max-height:340px;overflow-y:auto;}
+  .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 18px;}
+  .kv div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;font-size:.9rem;gap:10px;}
+  .kv b{font-family:'IBM Plex Mono',monospace;font-weight:500;}
+  .pass{color:var(--ok);font-weight:700;} .fail{color:var(--bad);font-weight:700;} .info{color:var(--ink-soft);font-weight:700;}
+  .err{background:#fdecea;border:1px solid #f5c2bd;color:#7a1c14;border-radius:8px;padding:10px 12px;font-size:.9rem;}
+  .warn{background:#fff6e5;border:1px solid #f0d9a8;border-radius:8px;padding:8px 12px;font-size:.88rem;margin-top:8px;}
+  .note{color:var(--ink-soft);font-size:.85rem;margin-top:8px;}
+  svg.chart{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;}
+  details{margin-bottom:14px;} summary{cursor:pointer;font-weight:600;}
+  #gate{display:none;text-align:center;padding:60px 0;}
+  @media(max-width:700px){h1{font-size:1.6rem;} nav a:not(:last-child){display:none;}}
+  .lesson{border:1px solid var(--line);border-radius:14px;background:var(--fog);margin:0 0 12px;}
+  .lesson summary{cursor:pointer;list-style:none;display:flex;gap:12px;align-items:center;padding:14px 16px;font-weight:700;}
+  .lesson summary::-webkit-details-marker{display:none}
+  .lesson .n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--orange);color:#fff;font:700 .85rem 'IBM Plex Mono',monospace;}
+  .lesson .body{padding:0 16px 16px 56px;color:var(--ink-soft);line-height:1.6;font-size:.95rem;}
+  .lesson .body p{margin:0 0 10px;} .lesson .body ul{margin:0 0 10px;padding-left:18px;}
+  .try{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;}
+  .try code{font:500 .82rem 'IBM Plex Mono',monospace;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 10px;}
+  @media(max-width:600px){.lesson .body{padding-left:16px}}
+
+</style>
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<header><div class="wrap"><a href="index.html" class="logo">Nit<span>o</span>CAD</a>
+<nav><a href="studio.html">Workspace</a><a href="pricing.html">Pricing</a></nav></div></header>
+<main><div class="wrap">
+  <h1>Learn</h1>
+  <p class="lead">Short lessons, one step at a time. No CAD experience needed.</p>
+  <details class="lesson" open><summary><span class="n">1</span>Describe your first design</summary><div class="body"><p>Say what it is, how big it is, what it is made of and what it must do. Previews and changes are free, so start rough and refine by chatting.</p><ul><li>Plain words work. Sizes in millimetres are best: \u201c100 x 80 x 50 mm\u201d.</li><li>Name the material if you care (aluminium 6061, steel, PLA).</li><li>If something important is missing, the assistant asks before it builds.</li></ul><div class="try"><code>Bracket for a 40mm pipe, 4 mm thick, 2 mounting holes of 6 mm, aluminium</code><button class="btn" type="button" data-try="Bracket for a 40mm pipe, 4 mm thick, 2 mounting holes of 6 mm, aluminium">Try it in the Workspace</button></div></div></details>
+  <details class="lesson"><summary><span class="n">2</span>Change it by chatting</summary><div class="body"><p>Every change makes a new version, so you can always go back. Ask for one thing at a time and check the result in the viewer.</p><ul><li>\u201cMake the walls 4 mm.\u201d</li><li>\u201cAdd a 5 mm fillet to the outer edges.\u201d</li><li>Use the version picker in the viewer to compare.</li></ul><div class="try"><code>Box enclosure 100x80x50mm, 3mm walls, with lid</code><button class="btn" type="button" data-try="Box enclosure 100x80x50mm, 3mm walls, with lid">Try it in the Workspace</button></div></div></details>
+  <details class="lesson"><summary><span class="n">3</span>Dimensions, units and fits</summary><div class="body"><p>Sizes are in millimetres. A hole that must take a 6 mm pin needs to be a little bigger than 6 mm, and how much depends on how the part is made.</p><ul><li>3D printing: add about 0.2 to 0.4 mm of clearance.</li><li>CNC: say the tolerance you need; tighter costs more.</li><li>Always check the dimensions before you manufacture.</li></ul><div class="try"><code>Shaft 12mm diameter, 120mm long, 1mm chamfer</code><button class="btn" type="button" data-try="Shaft 12mm diameter, 120mm long, 1mm chamfer">Try it in the Workspace</button></div></div></details>
+  <details class="lesson"><summary><span class="n">4</span>Add requirements</summary><div class="body"><p>A requirement is something the part must meet, such as \u201cfits inside 100 mm\u201d or \u201cwalls at least 2 mm\u201d. The part then shows Meets, Breaks or Not measured. It only says Meets when it measured it.</p><ul><li>Add them in the viewer under the part\u2019s specs.</li><li>\u201cNot measured\u201d means the app could not check that one yet. It is never a pass.</li></ul></div></details>
+  <details class="lesson"><summary><span class="n">5</span>Check how it will be made</summary><div class="body"><p>Manufacturability checks look at the part for the way you plan to make it, for example CNC machining or 3D printing, and list what to fix.</p><ul><li>OK, review and problem are shown per check.</li><li>A check that was not run says so. Nothing is assumed.</li></ul></div></details>
+  <details class="lesson"><summary><span class="n">6</span>Pick the right file</summary><div class="body"><p>STEP is the editable solid for other CAD programs. STL is a mesh for 3D printing. IGES is an older solid format. DXF is a flat outline for laser or waterjet cutting. PDF is a drawing.</p><ul><li>Generating the full files includes STEP, IGES, DXF, PDF and STL.</li><li>If you are unsure, STEP for CAD and STL for printing.</li></ul></div></details>
+  <details class="lesson"><summary><span class="n">7</span>Check strength</summary><div class="body"><p>The Stress analysis tool shows how a part moves and where stress is highest under a load. It is an engineering aid, not a sign-off.</p><ul><li>Pick which faces are fixed and where the force acts.</li><li>Read stress away from fixed faces and tiny loaded areas: those are numerical hot spots.</li><li>It needs the analysis tools to be enabled on the server.</li></ul></div></details>
+</div></main>
+<script>
+document.querySelectorAll("[data-try]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    try { sessionStorage.setItem("nito_prefill", b.getAttribute("data-try")); } catch (e) { /* storage blocked: the Workspace just opens empty */ }
+    (window.top || window).location.href = "studio.html";
+  });
+});
+</script>
+</body>
+</html>

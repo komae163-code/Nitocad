@@ -1,0 +1,19 @@
+--- config.py	2026-11-18 13:41:59.000000000 +0000
++++ config.py	2026-11-23 11:09:54.257019549 +0000
+@@ -67,6 +67,16 @@
+     RATE_LIMIT_CIVIL: str = "60/minute"
+     CIVIL_MAX_SURVEY_POINTS: int = 3000
+ 
++    # Finite-element analysis and topology optimization (fea/, fea_api.py). Needs gmsh and CalculiX on the
++    # server; with either missing the routes answer 503 naming what is missing. No credit is charged.
++    RATE_LIMIT_FEA: str = "20/minute"
++    FEA_MAX_STEP_BYTES: int = 20 * 1024 * 1024
++    FEA_MAX_CONCURRENT: int = 1             # analyses solving at once (CPU heavy); the rest queue
++    FEA_MAX_ACTIVE_PER_USER: int = 2        # queued + running per account
++    FEA_SOLVE_TIMEOUT_SECONDS: int = 300    # one CalculiX run
++    FEA_JOB_MAX_SECONDS: int = 1800         # a whole job (a topology run is many solves)
++    FEA_JOB_TTL_SECONDS: int = 3600         # finished jobs are forgotten after this
++
+     # File upload and analysis in CAD Studio (STEP/IGES/BREP, PDF, images). Free for now,
+     # so these limits are what protect the server and the vision model bill.
+     FILE_MAX_UPLOAD_MB: int = 15

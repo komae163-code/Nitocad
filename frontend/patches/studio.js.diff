@@ -1,0 +1,125 @@
+--- frontend/studio.js
++++ frontend/studio.js
+@@ -10,6 +10,8 @@
+ import { STLLoader } from "three/addons/loaders/STLLoader.js";
+ import { analyzeMesh, describeFace, describePair, fmtLen, splitIslands } from "./mesh-measure.js";
+ import { applyRealisticLook, prepareStlGeometry, buildPartObject, materialFor, setWireframe, disposeObject } from "./viewer-look.js";
++import * as Home from "./home.js";
++import * as Inspector from "./inspector.js";
+ 
+ const Auth = window.NitoAuth;
+ const BASE = Auth.API_BASE;
+@@ -647,9 +649,13 @@
+ function renderSide() {
+   const list = $("chatList");
+   const real = S.chats.filter((c) => c.messages.length || c.count);
++  const search = $("chatSearch"), q = (search.value || "").trim().toLowerCase();
++  search.hidden = real.length < 5 && !q;                              // a short list needs no search box
+   if (!real.length) { list.innerHTML = '<div class="chat-empty">Your designs will show up here. Start one with a message.</div>'; return; }
++  const shown = q ? real.filter((c) => String(c.title || "").toLowerCase().includes(q)) : real;
++  if (!shown.length) { list.innerHTML = `<div class="chat-empty">No designs match "${esc(search.value.trim())}".</div>`; return; }
+   let html = "", last = "";
+-  real.forEach((c) => {
++  shown.forEach((c) => {
+     const g = groupLabel(c.updatedAt);
+     if (g !== last) { html += `<div class="chat-group">${g}</div>`; last = g; }
+     html += `<div class="chat-item${c.id === S.activeId ? " active" : ""}"><button class="chat-open" data-open="${c.id}">${esc(c.title)}</button>` +
+@@ -737,13 +743,55 @@
+   const set = { assembly: ["Make the base plate thicker", "Add another part on top", "Move the second part to the edge"], gear: ["Add 4 lightening holes", "Make the bore 8 mm", "Use 30 teeth"], shaft: ["Add a keyway", "Make it 150 mm long", "Add a 2 mm chamfer"], box: ["Add 4 corner screw posts", "Make the walls 4 mm", "Add a vent slot"], bracket: ["Make it thicker", "Add 2 more holes", "Use 8 mm fillets"] }[k];
+   return '<div class="followups">' + set.map((t) => `<button class="chip" data-say="${esc(t)}">${esc(t)}</button>`).join("") + "</div>";
+ }
++/* ============================================================ Home (the screen before a design has started) */
++const homeStore = (() => { try { return window.localStorage; } catch (e) { return { getItem() { return null; }, setItem() {} }; } })();
++let homeOb = Home.readOnboarding(homeStore);
++function homeTiers() {
++  if (!S.ai) return [];
++  const cur = S.ai.tiers.find((x) => x.models.some((m) => m.id === S.model)) || S.ai.tiers[0];
++  return S.ai.tiers.map((t) => ({ id: t.id, label: tierName(t), on: t.id === cur.id, usable: tierUsable(t), meta: tierMeta(t) }));
++}
++function homeData(typed) {
++  const s = Auth.getSession();
++  // an idea typed on the landing page arrives in the composer, which Home hides: show it in Home's own prompt instead
++  return { now: new Date(), identity: DEMO ? "" : (s && s.email) || "", onboarding: homeOb, tiers: homeTiers(), chats: S.chats, typed: typed || $("input").value || "", thumb: thumbSvg, esc };
++}
++function homeSend() {
++  const box = $("homeInput"), text = box ? box.value.trim() : "";
++  if (!text) { if (box) box.focus(); toast("Describe what you want to design first."); return; }
++  $("input").value = "";                                            // the composer may hold the same idea from the landing page
++  send(text);
++}
++function homeOnboard(patch) { homeOb = { ...homeOb, ...patch }; Home.saveOnboarding(homeStore, homeOb); renderThread(); }
++function homeClick(e) {
++  const t = e.target, hit = (sel) => t.closest(sel);
++  let el;
++  if ((el = hit("[data-home-send]"))) { homeSend(); return; }
++  if ((el = hit("[data-home-attach]"))) { $("attach").click(); return; }
++  if ((el = hit("[data-home-tier]"))) { setTier(el.dataset.homeTier); return; }
++  if ((el = hit("[data-home-seed]"))) { const box = $("homeInput"); if (box) { box.value = el.dataset.homeSeed + ": "; box.focus(); box.setSelectionRange(box.value.length, box.value.length); } return; }
++  if ((el = hit("[data-home-open]"))) {
++    const btn = $("chatList").querySelector(`[data-open="${CSS.escape(el.dataset.homeOpen)}"]`);
++    if (btn) btn.click(); else toast("I could not find that design. Open it from the menu.");
++    return;
++  }
++  if ((el = hit("[data-home-nav]"))) {
++    const to = el.dataset.homeNav;
++    if (to === "projects") openSide(); else if (to === "templates") openTemplates(); else if (to === "credits") openCredits(); else $("thread").scrollTo({ top: 0, behavior: "smooth" });
++    return;
++  }
++  if ((el = hit("[data-onb-field]"))) { homeOnboard({ field: homeOb.field === el.dataset.onbField ? null : el.dataset.onbField }); return; }
++  if ((el = hit("[data-onb-level]"))) { homeOnboard({ level: homeOb.level === el.dataset.onbLevel ? null : el.dataset.onbLevel }); return; }
++  if ((el = hit("[data-onb-done]"))) { homeOnboard({ done: true }); }
++}
++
+ function renderThread(animateLast) {
+   const inner = $("threadInner"), c = chat();
++  $("main").classList.toggle("is-home", !c || !c.messages.length);
+   if (!c || !c.messages.length) {
+     closeLiveCard();
+-    inner.innerHTML = `<div class="hello"><div class="mark"><img src="logo-mark.png" alt=""></div><h1>What are we building?</h1>` +
+-      `<p>Describe a part in plain words. Then keep talking to change it. Every version stays in this chat.</p>` +
+-      `<div class="starters">${STARTERS.map(([t, p]) => `<button class="starter" data-say="${esc(p)}"><b>${esc(t)}</b><span>${esc(p)}</span></button>`).join("")}</div></div>`;
++    const typed = ($("homeInput") || {}).value || "";          // keep what was being typed when Home redraws
++    inner.innerHTML = Home.homeHtml(homeData(typed));
+     return;
+   }
+   const latest = lastPart(c);
+@@ -1080,8 +1128,10 @@
+     if (part.material) rows += `<div class="row"><span>material</span><span>${esc(part.material)}</span></div>`;
+     let notes = "";
+     if (part.notes && part.notes.length) notes = `<div class="note"><b>Notes on this part</b><ul>${part.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
+-    if (isCodegen(part)) { panel.innerHTML = codegenSpecsHtml(part) + requirementsHtml(part); codegenMount(part); return; }
+-    panel.innerHTML = part.partType === "assembly" ? `${isVehicle(part) ? vehicleBoxHtml(part) : ""}${assemblyHtml(part)}${requirementsHtml(part)}` : `<div class="kv">${rows}</div>${notes}${requirementsHtml(part)}`;
++    const vers = versionsOf(c, part);
++    const stateCard = Inspector.stateHtml(Inspector.engineeringState(part, { versionIndex: vers.findIndex((p) => p.id === part.id), versionCount: vers.length, processLabels: Object.fromEntries(CHECK_PROCESSES.map((p) => [p[0], p[1]])) }), esc);
++    if (isCodegen(part)) { panel.innerHTML = stateCard + codegenSpecsHtml(part) + requirementsHtml(part); codegenMount(part); return; }
++    panel.innerHTML = stateCard + (part.partType === "assembly" ? `${isVehicle(part) ? vehicleBoxHtml(part) : ""}${assemblyHtml(part)}${requirementsHtml(part)}` : `<div class="kv">${rows}</div>${notes}${requirementsHtml(part)}`);
+     if (isVehicle(part)) loadVehicleSummary(part);
+   } else if (S.tab === "files" && isCodegen(part)) {
+     panel.innerHTML = codegenFilesHtml();
+@@ -1911,7 +1961,7 @@
+   if (!res.ok) { out.innerHTML = asmErr(res.authExpired ? "Your session expired. Sign in again." : res.detail); return; }
+   out.innerHTML = `<div class="asm-card"><h4>Impact</h4><pre class="sc" style="white-space:pre-wrap;margin:0;font-size:.78rem">${esc(JSON.stringify(res.data, null, 2))}</pre></div>`;
+ }
+-const TOOLS = { aerospace: ["Aerospace", "aerospace.html"], civil: ["Civil tools", "civil.html"], import: ["Import and edit", "import.html"], refine: ["Prompt refine", "refine.html"] };
++const TOOLS = { aerospace: ["Aerospace", "aerospace.html"], civil: ["Civil tools", "civil.html"], analysis: ["Stress analysis", "analysis.html"], learn: ["Learn", "learn.html"], import: ["Import and edit", "import.html"], refine: ["Prompt refine", "refine.html"] };
+ function openTool(k) {
+   const t = TOOLS[k]; if (!t) return;
+   closeSide(); $("asmView").hidden = true; $("toolTitle").textContent = t[0];
+@@ -1950,6 +2000,9 @@
+ $("canvasBtn").addEventListener("click", () => { const c = chat(), p = c && lastPart(c); if (p) openCanvas(S.activePartId || p.id); else toast("Build a part first."); });
+ $("creditChip").addEventListener("click", openCredits);
+ $("newChat").addEventListener("click", () => { S.activeId = null; S.activePartId = null; closeCanvas(); closeSide(); renderAll(); $("input").focus(); });
++$("chatSearch").addEventListener("input", renderSide);
++$("threadInner").addEventListener("click", homeClick);
++$("threadInner").addEventListener("keydown", (e) => { if (e.target.id === "homeInput" && e.key === "Enter" && !e.shiftKey && !IS_TOUCH) { e.preventDefault(); homeSend(); } });
+ $("signOut").addEventListener("click", async () => { await Auth.signOut(); if (DEMO) location.href = "studio.html"; else route(); });
+ $("tReset").addEventListener("click", viewerReset);
+ $("tWire").addEventListener("click", (e) => { V.wire = !V.wire; e.currentTarget.setAttribute("aria-pressed", V.wire); applyWire(); });
+@@ -2145,6 +2198,7 @@
+     return `<li role="option" tabindex="${ok ? 0 : -1}" data-tier="${esc(t.id)}" aria-selected="${on}" ${ok ? "" : 'aria-disabled="true"'} class="${on ? "on" : ""}${ok ? "" : " off"}"><span>${esc(tierName(t))}</span><small>${esc(meta)}</small></li>`;
+   }).join("");
+   $("aiNote").textContent = tierMeta(cur) && tierUsable(cur) ? `Only ${tierMeta(cur)}` : "";
++  if ($("main").classList.contains("is-home")) renderThread();     // Home shows the same AI choices
+ }
+ function tierMenu(open) {
+   const m = $("tierMenu"), b = $("tierBtn");

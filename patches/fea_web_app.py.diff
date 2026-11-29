@@ -1,0 +1,19 @@
+--- web_app.py	2026-11-18 13:41:59.000000000 +0000
++++ web_app.py	2026-11-23 11:09:54.258246700 +0000
+@@ -30,6 +30,7 @@
+ import codegen_api
+ import codegen_store
+ import civil_api
++import fea_api
+ import file_api
+ import pcb_api
+ import build_jobs
+@@ -2788,6 +2789,8 @@
+ app.include_router(codegen_api.build_router(limiter=limiter))
+ # Civil calculations (terrain, earthworks, hydraulics, walls). See civil_api.py.
+ app.include_router(civil_api.build_router(limiter=limiter))
++# Finite-element analysis and topology optimization (needs gmsh + CalculiX). See fea_api.py.
++app.include_router(fea_api.build_router(limiter=limiter))
+ # Owner-only usage metrics (signups, generations). Off until ADMIN_TOKEN is set. See admin_stats.py.
+ app.include_router(admin_stats.build_router(limiter=limiter))
+ # File upload and analysis for CAD Studio (STEP/IGES/BREP, PDF, images). See file_api.py.

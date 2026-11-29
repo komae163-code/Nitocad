@@ -1,15 +1,17 @@
-/* NitoCAD Studio: front end only.
+/* NitoWorkspace: front end only.
    Preview first, pay when you generate: every message builds a free preview, and a part's full
    files (STEP, IGES, DXF, PDF) unlock when the person presses Generate, which spends credits.
    The price depends on the AI tier that planned the version, and there is no daily message limit.
    All backend calls go through the `Backend` object near the top. When the chat backend
-   changes, replace `Backend.send` and `Backend.anchor` and leave the rest alone.
+   changes, replace `Backend.send` and leave the rest alone.
    Add ?demo=1 to the URL to explore the interface with sample parts and no sign-in. */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { analyzeMesh, describeFace, describePair, fmtLen, splitIslands } from "./mesh-measure.js";
 import { applyRealisticLook, prepareStlGeometry, buildPartObject, materialFor, setWireframe, disposeObject } from "./viewer-look.js";
+import * as Home from "./home.js";
+import * as Inspector from "./inspector.js";
 
 const Auth = window.NitoAuth;
 const BASE = Auth.API_BASE;
@@ -44,30 +46,6 @@ const Backend = {
       return { reply: msg, error: true, status: r.status };
     }
     return turnOut(r.data);
-  },
-
-  async anchor(part) {
-    if (DEMO) { await sleep(1400); return { anchor_tx: "0x" + uid() + uid() + uid() + uid() + uid() + uid(), explorer_url: "https://scan.botchain.ai" }; }
-    const session = Auth.getSession();
-    if (!session) throw new Error("Your session expired. Sign in again.");
-    const auth = { Authorization: "Bearer " + session.session_id };
-    const prep = await fetch(`${BASE}/api/jobs/${part.jobId}/anchor/prepare`, { method: "POST", headers: auth });
-    const p = await prep.json().catch(() => ({}));
-    if (!prep.ok) throw new Error(p.detail || "Could not prepare the anchor.");
-    if (p.already_anchored) return { anchor_tx: p.anchor_tx, explorer_url: p.explorer_url };
-    if (!window.ethereum) throw new Error("No wallet found to sign the anchor.");
-    try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: p.tx.chainId }] }); } catch (e) { /* already on chain */ }
-    const txHash = await window.ethereum.request({ method: "eth_sendTransaction", params: [p.tx] });
-    for (let i = 0; i < 20; i++) {
-      const r = await fetch(`${BASE}/api/jobs/${part.jobId}/anchor/confirm`, {
-        method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: JSON.stringify({ tx_hash: txHash })
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.detail || "Anchor verification failed.");
-      if (d.status === "anchored") return d;
-      await sleep(2000);
-    }
-    throw new Error("The anchor was submitted but is not confirmed yet. Check again shortly.");
   },
 
   async exportFile(part, fmt) {
@@ -147,29 +125,11 @@ const Backend = {
     if (DEMO) return { plan: "pro", used_pct: 24, resets_at: null, standard_open: true };
     const r = await api("GET", "/billing/usage");
     return r.ok ? r.data : null;
-  },
-
-  async buyCredits(tier) {
-    const cfg = await Auth.getChainConfig();
-    const price = tier === "single" ? cfg.credit_price_bot : tier === "pack_1000" ? cfg.pack_1000_price_bot : cfg.pack_10000_price_bot;
-    const session = Auth.getSession();
-    if (!session) throw new Error("Sign in first.");
-    const account = await Auth.connectWallet();
-    const wei = BigInt(Math.round(price * 1e18));
-    const txHash = await window.ethereum.request({
-      method: "eth_sendTransaction",
-      params: [{ from: account, to: cfg.treasury_address, value: "0x" + wei.toString(16) }]
-    });
-    const r = await fetch(BASE + "/credits/purchase", {
-      method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.session_id },
-      body: JSON.stringify({ tx_hash: txHash, tier })
-    });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || "Purchase failed.");
-    return d.balance;
   }
 };
 
+/* The send button is only unavailable while a message is being worked on. An empty box never greys it out. */
+function syncSend() { const b = $("send"); if (b) b.disabled = !!S.busy; }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function flatParams(p) {
   const out = {};
@@ -236,11 +196,10 @@ function errText(d) {
 }
 function fromServerPart(p) {
   const spec = p.spec || {};
-  const tx = p.anchor_tx || null;
   return {
     id: p.id, version: p.version, jobId: p.job_id, title: p.title, partType: p.part_type, paid: p.paid !== false, checks: p.checks || {}, generateCredits: p.generate_credits || 10, aiTier: p.ai_tier || "basic",
     params: flatParams({ parameters: spec.parameters || {} }), material: spec.material || "", notes: p.notes || [],
-    description: "", spec, anchor: tx ? { anchor_tx: tx, explorer_url: Auth.PINNED_CHAIN.explorer_url + "/tx/" + tx } : null,
+    description: "", spec,
     facts: p.facts || {}, reqResults: p.requirement_results || []
   };
 }
@@ -690,9 +649,13 @@ function groupLabel(ts) {
 function renderSide() {
   const list = $("chatList");
   const real = S.chats.filter((c) => c.messages.length || c.count);
+  const search = $("chatSearch"), q = (search.value || "").trim().toLowerCase();
+  search.hidden = real.length < 5 && !q;                              // a short list needs no search box
   if (!real.length) { list.innerHTML = '<div class="chat-empty">Your designs will show up here. Start one with a message.</div>'; return; }
+  const shown = q ? real.filter((c) => String(c.title || "").toLowerCase().includes(q)) : real;
+  if (!shown.length) { list.innerHTML = `<div class="chat-empty">No designs match "${esc(search.value.trim())}".</div>`; return; }
   let html = "", last = "";
-  real.forEach((c) => {
+  shown.forEach((c) => {
     const g = groupLabel(c.updatedAt);
     if (g !== last) { html += `<div class="chat-group">${g}</div>`; last = g; }
     html += `<div class="chat-item${c.id === S.activeId ? " active" : ""}"><button class="chat-open" data-open="${c.id}">${esc(c.title)}</button>` +
@@ -737,13 +700,12 @@ function partCardHtml(c, part, isLatest, isNewest) {
     const label = `${esc(k.replace(/_mm$/, "").replace(/_/g, " "))} ${esc(val)}${/_mm$/.test(k) ? " mm" : ""}`;
     return editable && typeof val === "number" ? `<span class="spec-chip editable" role="button" tabindex="0" data-edit-param="${esc(k)}" data-val="${esc(val)}" title="Tap to change">${label}</span>` : `<span class="spec-chip">${label}</span>`;
   }).join("");
-  const anchored = part.anchor ? '<span class="ver anchored">anchored</span>' : "";
   return `<div class="part"><div class="part-3d${isNewest ? " live" : ""}" data-3d="${part.id}">${thumbSvg(kindOf(part))}<span class="p3d-hint">${isNewest ? "Tap the model to rotate it · tap a value to change it" : ""}</span></div>` +
     `<button class="part-top" data-part="${part.id}" aria-label="Open ${esc(part.title)} in viewer">` +
-    `<div class="part-meta"><div class="part-title">${esc(part.title)} <span class="ver">v${v}</span>${anchored}</div><div class="part-specs">${chips}</div></div>` +
+    `<div class="part-meta"><div class="part-title">${esc(part.title)} <span class="ver">v${v}</span></div><div class="part-specs">${chips}</div></div>` +
     `<span class="part-open">Open <svg class="icon" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M9 6l6 6-6 6"/></svg></span></button>` +
     `<div class="part-actions">` + (part.paid
-      ? `<button class="chip" data-export="${part.id}">Download files</button>${isCodegen(part) ? "" : `<button class="chip" data-part="${part.id}" data-tab="chain">Anchor on-chain</button>`}`
+      ? `<button class="chip" data-export="${part.id}">Download files</button>`
       : `<button class="btn btn-primary btn-sm" data-generate="${part.id}">Generate files</button><span class="preview-tag">Free preview</span>`) + `</div></div>` +
     (isLatest ? followupsHtml(part) : "");
 }
@@ -781,13 +743,55 @@ function followupsHtml(part) {
   const set = { assembly: ["Make the base plate thicker", "Add another part on top", "Move the second part to the edge"], gear: ["Add 4 lightening holes", "Make the bore 8 mm", "Use 30 teeth"], shaft: ["Add a keyway", "Make it 150 mm long", "Add a 2 mm chamfer"], box: ["Add 4 corner screw posts", "Make the walls 4 mm", "Add a vent slot"], bracket: ["Make it thicker", "Add 2 more holes", "Use 8 mm fillets"] }[k];
   return '<div class="followups">' + set.map((t) => `<button class="chip" data-say="${esc(t)}">${esc(t)}</button>`).join("") + "</div>";
 }
+/* ============================================================ Home (the screen before a design has started) */
+const homeStore = (() => { try { return window.localStorage; } catch (e) { return { getItem() { return null; }, setItem() {} }; } })();
+let homeOb = Home.readOnboarding(homeStore);
+function homeTiers() {
+  if (!S.ai) return [];
+  const cur = S.ai.tiers.find((x) => x.models.some((m) => m.id === S.model)) || S.ai.tiers[0];
+  return S.ai.tiers.map((t) => ({ id: t.id, label: tierName(t), on: t.id === cur.id, usable: tierUsable(t), meta: tierMeta(t) }));
+}
+function homeData(typed) {
+  const s = Auth.getSession();
+  // an idea typed on the landing page arrives in the composer, which Home hides: show it in Home's own prompt instead
+  return { now: new Date(), identity: DEMO ? "" : (s && s.email) || "", onboarding: homeOb, tiers: homeTiers(), chats: S.chats, typed: typed || $("input").value || "", thumb: thumbSvg, esc };
+}
+function homeSend() {
+  const box = $("homeInput"), text = box ? box.value.trim() : "";
+  if (!text) { if (box) box.focus(); toast("Describe what you want to design first."); return; }
+  $("input").value = "";                                            // the composer may hold the same idea from the landing page
+  send(text);
+}
+function homeOnboard(patch) { homeOb = { ...homeOb, ...patch }; Home.saveOnboarding(homeStore, homeOb); renderThread(); }
+function homeClick(e) {
+  const t = e.target, hit = (sel) => t.closest(sel);
+  let el;
+  if ((el = hit("[data-home-send]"))) { homeSend(); return; }
+  if ((el = hit("[data-home-attach]"))) { $("attach").click(); return; }
+  if ((el = hit("[data-home-tier]"))) { setTier(el.dataset.homeTier); return; }
+  if ((el = hit("[data-home-seed]"))) { const box = $("homeInput"); if (box) { box.value = el.dataset.homeSeed + ": "; box.focus(); box.setSelectionRange(box.value.length, box.value.length); } return; }
+  if ((el = hit("[data-home-open]"))) {
+    const btn = $("chatList").querySelector(`[data-open="${CSS.escape(el.dataset.homeOpen)}"]`);
+    if (btn) btn.click(); else toast("I could not find that design. Open it from the menu.");
+    return;
+  }
+  if ((el = hit("[data-home-nav]"))) {
+    const to = el.dataset.homeNav;
+    if (to === "projects") openSide(); else if (to === "templates") openTemplates(); else if (to === "credits") openCredits(); else $("thread").scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  if ((el = hit("[data-onb-field]"))) { homeOnboard({ field: homeOb.field === el.dataset.onbField ? null : el.dataset.onbField }); return; }
+  if ((el = hit("[data-onb-level]"))) { homeOnboard({ level: homeOb.level === el.dataset.onbLevel ? null : el.dataset.onbLevel }); return; }
+  if ((el = hit("[data-onb-done]"))) { homeOnboard({ done: true }); }
+}
+
 function renderThread(animateLast) {
   const inner = $("threadInner"), c = chat();
+  $("main").classList.toggle("is-home", !c || !c.messages.length);
   if (!c || !c.messages.length) {
     closeLiveCard();
-    inner.innerHTML = `<div class="hello"><div class="mark"><img src="logo-mark.png" alt=""></div><h1>What are we building?</h1>` +
-      `<p>Describe a part in plain words. Then keep talking to change it. Every version stays in this chat.</p>` +
-      `<div class="starters">${STARTERS.map(([t, p]) => `<button class="starter" data-say="${esc(p)}"><b>${esc(t)}</b><span>${esc(p)}</span></button>`).join("")}</div></div>`;
+    const typed = ($("homeInput") || {}).value || "";          // keep what was being typed when Home redraws
+    inner.innerHTML = Home.homeHtml(homeData(typed));
     return;
   }
   const latest = lastPart(c);
@@ -1069,10 +1073,10 @@ function allowanceMsg() {
   }
   return "You have used all your credits. Upgrade to keep going.";
 }
-function outOfAllowance() { toast(allowanceMsg()); openCredits(); }
+function outOfAllowance() { toast(allowanceMsg()); }
 function needCreditsHtml() {
   const sub = !!S.meter && (S.meter.plan === "pro" || S.meter.plan === "max");
-  return `<div class="need-credits"><b>${sub ? "AI allowance used" : "You have used all your credits"}</b><p>${esc(allowanceMsg())}</p><button class="btn btn-primary btn-sm" data-buy="open">${sub ? "Add usage" : "Upgrade to continue"}</button> <a class="btn btn-ghost btn-sm" href="pricing.html">See plans</a></div>`;
+  return `<div class="need-credits"><b>${sub ? "AI allowance used" : "You have used all your credits"}</b><p>${esc(allowanceMsg())}</p><a class="btn btn-primary btn-sm" href="pricing.html">${sub ? "See plans" : "Upgrade to continue"}</a></div>`;
 }
 function scrollEnd(smooth) { const t = $("thread"); t.scrollTo({ top: t.scrollHeight, behavior: smooth ? "smooth" : "auto" }); }
 
@@ -1114,17 +1118,20 @@ function renderCanvas() {
     $("cvPrev").hidden = $("cvNext").hidden = sel.hidden;
     $("cvPrev").disabled = sel.selectedIndex <= 0; $("cvNext").disabled = sel.selectedIndex >= vers.length - 1;
   } else { sel.hidden = true; $("cvPrev").hidden = $("cvNext").hidden = true; }
+  if (S.tab === "chain") S.tab = "specs";
   document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === S.tab ? "true" : "false"));
   const panel = $("panel");
-  if (!part) { panel.innerHTML = '<div class="chat-empty">Build a part to see its specs, files and on-chain record here.</div>'; return; }
+  if (!part) { panel.innerHTML = '<div class="chat-empty">Build a part to see its specs and files here.</div>'; return; }
   if (S.tab === "specs") {
     let rows = `<div class="row"><span>part_type</span><span>${esc(part.partType)}</span></div>`;
     Object.entries(part.params).forEach(([k, v]) => { rows += `<div class="row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`; });
     if (part.material) rows += `<div class="row"><span>material</span><span>${esc(part.material)}</span></div>`;
     let notes = "";
     if (part.notes && part.notes.length) notes = `<div class="note"><b>Notes on this part</b><ul>${part.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
-    if (isCodegen(part)) { panel.innerHTML = codegenSpecsHtml(part) + requirementsHtml(part); codegenMount(part); return; }
-    panel.innerHTML = part.partType === "assembly" ? `${isVehicle(part) ? vehicleBoxHtml(part) : ""}${assemblyHtml(part)}${requirementsHtml(part)}` : `<div class="kv">${rows}</div>${notes}${requirementsHtml(part)}`;
+    const vers = versionsOf(c, part);
+    const stateCard = Inspector.stateHtml(Inspector.engineeringState(part, { versionIndex: vers.findIndex((p) => p.id === part.id), versionCount: vers.length, processLabels: Object.fromEntries(CHECK_PROCESSES.map((p) => [p[0], p[1]])) }), esc);
+    if (isCodegen(part)) { panel.innerHTML = stateCard + codegenSpecsHtml(part) + requirementsHtml(part); codegenMount(part); return; }
+    panel.innerHTML = stateCard + (part.partType === "assembly" ? `${isVehicle(part) ? vehicleBoxHtml(part) : ""}${assemblyHtml(part)}${requirementsHtml(part)}` : `<div class="kv">${rows}</div>${notes}${requirementsHtml(part)}`);
     if (isVehicle(part)) loadVehicleSummary(part);
   } else if (S.tab === "files" && isCodegen(part)) {
     panel.innerHTML = codegenFilesHtml();
@@ -1138,18 +1145,6 @@ function renderCanvas() {
       return `<div class="file${locked ? " locked" : ""}"><span class="ext">${n}</span><div class="what"><b>${n} file</b><span>${locked ? "Unlocks when you press Generate" : d}</span></div><button class="btn btn-ghost btn-sm" ${locked ? "disabled" : `data-dl="${f}"`}>${locked ? "Locked" : "Download"}</button></div>`;
     }).join("") + (isVehicle(part) ? vehicleFileRows(part, lock) : "") + (part.partType === "pcb_board" ? [["KICAD", "pcb:kicad", "KiCad project", "Open and edit in KiCad"], ["GERBER", "pcb:gerbers", "Gerber and drill files", "Send to a circuit board maker"], ["BOM", "pcb:bom", "Parts list", "CSV of every part"], ["POS", "pcb:pos", "Part positions", "For assembly machines"]].map(([n, f, t, d]) =>
       `<div class="file${lock ? " locked" : ""}"><span class="ext">${n}</span><div class="what"><b>${t}</b><span>${lock ? "Unlocks when you press Generate" : d}</span></div><button class="btn btn-ghost btn-sm" ${lock ? "disabled" : `data-dl="${f}"`}>${lock ? "Locked" : "Download"}</button></div>`).join("") : "") + "</div>" + (part.partType === "pcb_board" && !lock ? '<div class="note"><p>Board files are built when you download them and can take up to a minute. Gerber, drill and part-position files need KiCad on the server.</p></div>' : "") + (lock ? "" : checkCardHtml(part));
-  } else if (isCodegen(part)) {
-    panel.innerHTML = '<div class="note"><b>No on-chain record for code parts yet</b><p>Anchoring needs the standard build record, which a part written as code does not have. Downloads and the manufacturability check still work.</p></div>';
-  } else {
-    if (part.anchor) {
-      const tx = part.anchor.anchor_tx || "";
-      panel.innerHTML = `<div class="chain"><div class="kick">Anchored on BOT Chain</div><b>This version has a permanent record</b><div class="tx">Tx ${esc(tx.slice(0, 12))}...${esc(tx.slice(-8))}</div><a class="btn btn-primary btn-sm" target="_blank" rel="noopener" href="${esc(part.anchor.explorer_url || "https://scan.botchain.ai")}">View on explorer</a></div>`;
-    } else {
-      panel.innerHTML = `<div class="chain"><div class="kick">Optional · BOT Chain</div><b>Anchor this version on-chain</b><ul>` +
-        `<li>A timestamped record nobody can edit later, including us.</li><li>Your wallet is stored as the submitter, so you can show you registered it first.</li>` +
-        `<li>Anyone can check the parameters and STEP file hashes on the explorer.</li></ul>` +
-        `<div class="fine">Costs a small network fee from your wallet. Separate from downloading.</div><button class="btn btn-primary" id="anchorBtn">Anchor on BOT Chain</button></div>`;
-    }
   }
 }
 /* ============================================================ code parts (written as code by the code builder)
@@ -1509,7 +1504,7 @@ async function followJob(c, job) {
 /* Rejoin a build that was still running when this chat was opened (the page was closed or reloaded meanwhile). */
 async function resumeJob(c, job) {
   if (S.busy || !job) return;
-  S.busy = true; $("send").disabled = true;
+  S.busy = true; syncSend();
   const out = await followJob(c, job);
   c.activeJob = null;
   await applyOut(c, out, null, false);
@@ -1532,17 +1527,91 @@ async function recoverTurn(c, knownCount) {
   }
   return null;
 }
+
+/* ============================================================ ask before building
+   A vague request ("I want to build a car", "a bridge", "Tesla") is not built straight away. The first message of a chat gets
+   a short set of questions for its field, shown with the questions card (pick any, add details, Build or Skip). The original
+   request is kept in c.pendingBrief and sent to the server together with the answers, so nothing is lost. This works in every
+   field; the question sets below only decide which questions are asked. */
+const INTAKE_FIELDS = [
+  ["vehicle", /\b(car|cars|truck|van|bus|suv|sedan|coupe|motorbike|motorcycle|bike|scooter|vehicle|tesla|toyota|honda|ford|bmw|audi|mercedes|ferrari|porsche|lamborghini|tractor|trailer|kart)\b/i, [
+    ["How much of it do you want?", ["Whole body, shape only", "Chassis or frame", "Wheels and brakes", "Engine or drivetrain", "Interior"]],
+    ["What size?", ["Real size (1:1)", "Scale model 1:10", "Scale model 1:24", "Not sure"]],
+    ["How detailed?", ["Simple shape", "Detailed outside", "Main parts inside too"]]]],
+  ["aero", /\b(aircraft|airplane|plane|jet|wing|fuselage|rocket|satellite|cubesat|drone|uav|helicopter|propeller|turbine blade|nozzle)\b/i, [
+    ["What do you want built?", ["One part (wing, bracket, fitting)", "A whole airframe, shape only", "An assembly of parts"]],
+    ["What size?", ["Real size", "Scale model", "Not sure"]],
+    ["What is it made of?", ["Aluminum", "Composite", "Titanium", "Printed plastic", "Not sure"]]]],
+  ["civil", /\b(house|building|bridge|wall|tunnel|dam|road|tower|beam|column|foundation|slab|staircase|stairs|roof|warehouse|shed|retaining)\b/i, [
+    ["What do you need?", ["Structure shape only", "Structure with reinforcement", "A single element (beam, slab, wall)"]],
+    ["Which units?", ["Metres", "Millimetres", "Feet and inches"]],
+    ["What is it made of?", ["Reinforced concrete", "Steel", "Timber", "Masonry", "Not sure"]]]],
+  ["electronics", /\b(pcb|circuit|board|arduino|raspberry|sensor|enclosure|housing|battery pack|esp32|led)\b/i, [
+    ["What do you need?", ["An enclosure for a board", "A board layout", "A mount or bracket for parts"]],
+    ["How will it be made?", ["3D printed", "CNC machined", "Injection molded", "Sheet metal"]],
+    ["Does it need openings?", ["USB or power port", "Vents", "Screen or buttons", "None"]]]],
+  ["mechanical", /\b(gear|shaft|bracket|bolt|nut|screw|bearing|pulley|spring|flange|pipe|valve|pump|piston|cam|lever|hinge|mount|clamp|adapter|coupling|housing|motor|engine|machine)\b/i, [
+    ["How will it be made?", ["CNC machined", "3D printed", "Sheet metal", "Cast or molded", "Not sure"]],
+    ["What is it made of?", ["Aluminum", "Steel", "Stainless steel", "Plastic", "Not sure"]],
+    ["What matters most?", ["Strength", "Low weight", "Low cost", "Easy to make"]]]]
+];
+const INTAKE_GENERIC = [
+  ["What is it for?", ["Real product", "Prototype", "School or learning", "Just exploring"]],
+  ["How will it be made?", ["3D printed", "CNC machined", "Sheet metal", "Not sure"]],
+  ["What size?", ["Small (hand sized)", "Medium (desk sized)", "Large (room sized or bigger)", "I will give exact sizes"]]];
+function isSpecific(text) {
+  const t = String(text || "");
+  if (/^\s*just build it/i.test(t)) return true;
+  const unit = (t.match(/\d+(?:\.\d+)?\s*(?:mm|cm|m|metres?|meters?|in|inch(?:es)?|ft|feet|teeth|holes?|bolts?|deg|degrees|kg|[x×])\b/gi) || []).length + (t.match(/\d+\s*[x×]\s*\d+/g) || []).length;
+  const bare = (t.match(/\d+(?:\.\d+)?/g) || []).length;
+  return unit >= 2 || bare >= 3;
+}
+function intakeFor(text, c) {
+  if (!text || c.messages.some((m) => m.role === "assistant")) return null;   // only the first turn of a chat
+  if (isSpecific(text)) return null;
+  const hit = INTAKE_FIELDS.find(([, re]) => re.test(text));
+  const qs = (hit ? hit[2] : INTAKE_GENERIC).map(([question, options]) => ({ question, options, card: true }));
+  const named = hit && hit[0] === "vehicle" ? " If it is a specific model, tell me which one and the year, and any sizes you already know." : " Add any sizes you already know.";
+  return { reply: "Before I build anything, a few quick questions so I do not guess. Pick any that apply, add details below, then press Build." + named + " If you would rather I choose sensible defaults, press Skip.", choices: qs };
+}
+function describeFileReply(k, name) {
+  const dims = (k.dims || []).filter((d) => d.value_mm != null);
+  let t = `I received ${name}.`;
+  if (k.description) t += " " + k.description;
+  else if (k.summary) t += " " + k.summary;
+  else t += " I have not built anything from it.";
+  if (dims.length) t += " I read these sizes from it: " + dims.map((d) => `${d.label} ${num2(d.value_mm)} mm`).join(", ") + ". Please tell me if any are wrong.";
+  else t += " I could not find any sizes in it. What are the overall length, width and height, in mm?";
+  t += " What would you like me to do with it?";
+  return t;
+}
+
 async function send(text, templateId, importId) {
   text = (text || "").trim();
   if (!text || S.busy) return;
   let c = chat();
   if (!c) { c = newChat(); S.activeId = c.id; }
+  if (!templateId && !importId) {
+    const ask = intakeFor(text, c);
+    if (ask) {   // too vague to build: ask first, remember the request
+      c.messages.push({ id: uid(), role: "user", text });
+      c.pendingBrief = text;
+      if (c.title === "New design") c.title = text.length > 44 ? text.slice(0, 42).trim() + "..." : text;
+      c.messages.push({ id: uid(), role: "assistant", text: ask.reply, choices: ask.choices });
+      c.updatedAt = Date.now(); $("input").value = ""; autosize(); save(); renderThread(); renderSide(); $("chatTitle").textContent = c.title; scrollEnd(true); syncSend();
+      return;
+    }
+  }
+  let outgoing = text;
+  if (c.pendingBrief && !templateId && !importId) {
+    outgoing = /^\s*just build it/i.test(text) ? c.pendingBrief + "\n\nUse sensible defaults for anything I did not say." : c.pendingBrief + "\n\nMy answers: " + text;
+    c.pendingBrief = null;
+  }
   c.messages.push({ id: uid(), role: "user", text });
   if (c.title === "New design") c.title = text.length > 44 ? text.slice(0, 42).trim() + "..." : text;
   c.updatedAt = Date.now();
   if (!templateId && !importId) { $("input").value = ""; autosize(); }
-  $("send").disabled = true;
-  S.busy = true; renderThread(); renderSide(); $("chatTitle").textContent = c.title; scrollEnd(false); showWorking();
+  S.busy = true; syncSend(); renderThread(); renderSide(); $("chatTitle").textContent = c.title; scrollEnd(false); showWorking();
   let out;
   try {
     if (!DEMO && !c.remote) {   // the first message creates the chat on the server
@@ -1551,7 +1620,7 @@ async function send(text, templateId, importId) {
       else if (!created.ok) { out = { reply: created.detail || "I could not start a new chat. Please try again.", error: true }; }
       else { c.id = created.data.id; c.remote = true; S.activeId = c.id; }
     }
-    if (!out) out = importId ? await Backend.startImport({ chat: c, importId }) : templateId ? await Backend.applyTemplate({ chat: c, id: templateId, text }) : await Backend.send({ chat: c, text });
+    if (!out) out = importId ? await Backend.startImport({ chat: c, importId }) : templateId ? await Backend.applyTemplate({ chat: c, id: templateId, text }) : await Backend.send({ chat: c, text: outgoing });
   } catch (e) { out = { reply: "Something went wrong on my side. Please try again.", error: true }; }
   if (out.error && c.remote && [0, 409, 502, 503, 504].includes(out.status)) {
     const known = c.messages.length - 1;   // server messages before this one; the failed user message is the last local entry
@@ -1562,7 +1631,7 @@ async function send(text, templateId, importId) {
       const lp = lastPart(c); if (lp) S.activePartId = lp.id;
       c.updatedAt = Date.now(); save(); refreshAi(); renderThread(); renderSide(); scrollEnd(true);
       if (lp) { openCanvas(lp.id, "specs"); if (innerWidth <= 1180) closeCanvas(); }
-      $("send").disabled = !$("input").value.trim();
+      syncSend();
       return;
     }
     if (back && back.authExpired) out = back;
@@ -1588,7 +1657,7 @@ async function applyOut(c, out, text, popOnExpire) {
   refreshAi();
   renderThread(); renderSide(); scrollEnd(true);
   if (out.part) { openCanvas(out.part.id, "specs"); if (innerWidth <= 1180) closeCanvas(); }
-  $("send").disabled = !$("input").value.trim();
+  syncSend();
 }
 
 
@@ -1754,13 +1823,17 @@ async function attachFile(file) {
     const id = uid(); const card = fileCardFromServer(file, data);
     fileStore[id] = { description: card.description, buffer: data.stl_base64 ? b64ToBuf(data.stl_base64) : null, importId: card.importId || null, name: card.name,
                       file: (card.trace || card.kindRaw === "pdf") ? file : null };   // kept in this tab only, so a picture can be traced again at a real size
-    c.messages.push({ id, role: "assistant", text: "", fileCard: card }); c.updatedAt = Date.now();
+    c.messages.push({ id, role: "assistant", text: "", fileCard: card });
+    /* Never build straight from a file: say what it is, ask for sizes, ask what to do. */
+    c.messages.push({ id: uid(), role: "assistant", text: describeFileReply(card, card.name || file.name), choices: [{ question: "What should I do with it?", options: ["Build a 3D part from it", "Trace it as a flat outline", "Just describe it"],
+      say: ["Build a 3D part from this file. Use the sizes you read, and ask me about any that are missing before you build.", "Trace the outline of this file as a flat shape. Ask me for the real size first.", "Describe what you see in this file in more detail. Do not build anything."] }] });
+    c.updatedAt = Date.now();
     renderThread(); scrollEnd(true);
     if (fileStore[id].buffer) showInViewer(stlObject(fileStore[id].buffer), card.name);
   } catch (e) {
     hideWorking(); S.busy = false; bad("I could not open that file. It may be damaged or in a variant I cannot read.");
   }
-  $("send").disabled = !$("input").value.trim();
+  syncSend();
 }
 $("attach").addEventListener("click", () => $("fileInput").click());
 $("fileInput").addEventListener("change", (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; attachFile(f); });
@@ -1771,6 +1844,17 @@ try {   // a prompt sent from the landing page preview
   const pre = sessionStorage.getItem("nito_prefill");
   if (pre) { $("input").value = pre; sessionStorage.removeItem("nito_prefill"); $("input").dispatchEvent(new Event("input")); }
 } catch (e) { /* storage blocked */ }
+/* A file attached on the landing page arrives through IndexedDB ("nito_handoff"). Picked up once, then removed. */
+async function consumeHandoff() {
+  try { const n = sessionStorage.getItem("nito_prefill_note"); if (n) { sessionStorage.removeItem("nito_prefill_note"); toast(n); } } catch (e) { /* storage blocked */ }
+  try {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open("nito_handoff", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const rec = await new Promise((res, rej) => { const q = db.transaction("files", "readonly").objectStore("files").get("attachment"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    await new Promise((res) => { const tx = db.transaction("files", "readwrite"); tx.objectStore("files").delete("attachment"); tx.oncomplete = tx.onerror = tx.onabort = () => res(); });
+    db.close();
+    if (rec && rec.blob && Date.now() - rec.t < 30 * 60 * 1000) await attachFile(new File([rec.blob], rec.name, { type: rec.type }));
+  } catch (e) { /* no hand-off file */ }
+}
 $("input").addEventListener("paste", (e) => { const f = [...((e.clipboardData && e.clipboardData.files) || [])][0]; if (f) { e.preventDefault(); attachFile(f); } });
 $("threadInner").addEventListener("click", (e) => {
   const rt = e.target.closest("[data-fretrace]");
@@ -1778,7 +1862,7 @@ $("threadInner").addEventListener("click", (e) => {
   const ed = e.target.closest("[data-fedit]");
   if (ed) { const f = fileStore[ed.dataset.fedit]; if (f && f.importId) send("Edit " + (f.name || "this file") + " as a part", null, f.importId); return; }
   const use = e.target.closest("[data-fuse]");
-  if (use) { const f = fileStore[use.dataset.fuse]; if (f && f.description) { $("input").value = f.description; autosize(); $("send").disabled = false; $("input").focus(); toast("Edit the description if needed, then send it."); } return; }
+  if (use) { const f = fileStore[use.dataset.fuse]; if (f && f.description) { $("input").value = f.description; autosize(); syncSend(); $("input").focus(); toast("Edit the description if needed, then send it."); } return; }
   const view = e.target.closest("[data-fview]");
   if (view) { const f = fileStore[view.dataset.fview]; if (f && f.buffer) showInViewer(stlObject(f.buffer), "File preview"); }
 });
@@ -1824,23 +1908,8 @@ async function openTemplates() {
   });
 }
 
-async function openCredits() {
-  let cfg = null;
-  try { cfg = DEMO ? { credit_price_bot: 0.01, pack_1000_price_bot: 1, pack_1000_credits: 1000, pack_10000_price_bot: 10, pack_10000_credits: 10000 } : await Auth.getChainConfig(); } catch (e) { toast("Could not load pricing. Try again shortly."); return; }
-  const tiers = [["single", "Small boost", cfg.credit_price_bot], ["pack_1000", "Medium boost", cfg.pack_1000_price_bot], ["pack_10000", "Large boost", cfg.pack_10000_price_bot]];
-  const m = document.createElement("div"); m.className = "modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
-  m.innerHTML = `<div class="modal-card"><h3>Add AI usage</h3><p>Paid in native BOT on BOT Chain. A boost adds AI usage on top of your plan and never expires. Every export format is included. Prefer a subscription? See <a href="pricing.html">plans</a>.</p>` +
-    tiers.map(([id, label, price]) => `<div class="tier"><div><b>${label}</b><span>${price} BOT</span></div><button class="btn btn-primary btn-sm" data-tier="${id}">Buy</button></div>`).join("") +
-    `<div class="modal-foot"><button class="btn btn-ghost btn-sm" data-close>Close</button></div></div>`;
-  document.body.appendChild(m);
-  m.addEventListener("click", async (e) => {
-    if (e.target === m || e.target.closest("[data-close]")) { m.remove(); return; }
-    const b = e.target.closest("[data-tier]"); if (!b) return;
-    b.disabled = true; const t = b.textContent; b.textContent = "Confirm in wallet";
-    try { if (DEMO) { await sleep(900); } else { await Backend.buyCredits(b.dataset.tier); } await refreshBalance(); toast("Usage added."); m.remove(); }
-    catch (err) { toast(err.message || "Purchase failed."); b.disabled = false; b.textContent = t; }
-  });
-}
+// AI usage is bought through a plan now, so the usage chip and "out of allowance" prompts go to the plans page.
+function openCredits() { window.location.href = "pricing.html"; }
 
 /* ============================================================ assembly view */
 const ASM_STARTER = { name: "wheel_corner_module", root: "subframe",
@@ -1892,7 +1961,7 @@ async function asmImpact() {
   if (!res.ok) { out.innerHTML = asmErr(res.authExpired ? "Your session expired. Sign in again." : res.detail); return; }
   out.innerHTML = `<div class="asm-card"><h4>Impact</h4><pre class="sc" style="white-space:pre-wrap;margin:0;font-size:.78rem">${esc(JSON.stringify(res.data, null, 2))}</pre></div>`;
 }
-const TOOLS = { aerospace: ["Aerospace", "aerospace.html"], civil: ["Civil tools", "civil.html"], import: ["Import and edit", "import.html"], refine: ["Prompt refine", "refine.html"] };
+const TOOLS = { aerospace: ["Aerospace", "aerospace.html"], civil: ["Civil tools", "civil.html"], analysis: ["Stress analysis", "analysis.html"], learn: ["Learn", "learn.html"], import: ["Import and edit", "import.html"], refine: ["Prompt refine", "refine.html"] };
 function openTool(k) {
   const t = TOOLS[k]; if (!t) return;
   closeSide(); $("asmView").hidden = true; $("toolTitle").textContent = t[0];
@@ -1916,9 +1985,9 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("
 
 /* ============================================================ composer */
 function autosize() { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 180) + "px"; }
-$("input").addEventListener("input", () => { autosize(); $("send").disabled = S.busy || !$("input").value.trim(); });
+$("input").addEventListener("input", () => { autosize(); syncSend(); });
 $("input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !IS_TOUCH) { e.preventDefault(); send($("input").value); } });
-$("send").addEventListener("click", () => send($("input").value));
+$("send").addEventListener("click", () => { if (!$("input").value.trim()) { $("input").focus(); return; } send($("input").value); });
 
 /* ============================================================ events */
 function openSide() { $("side").classList.add("open"); $("scrim").classList.add("on"); }
@@ -1931,6 +2000,9 @@ $("cvClose").addEventListener("click", closeCanvas);
 $("canvasBtn").addEventListener("click", () => { const c = chat(), p = c && lastPart(c); if (p) openCanvas(S.activePartId || p.id); else toast("Build a part first."); });
 $("creditChip").addEventListener("click", openCredits);
 $("newChat").addEventListener("click", () => { S.activeId = null; S.activePartId = null; closeCanvas(); closeSide(); renderAll(); $("input").focus(); });
+$("chatSearch").addEventListener("input", renderSide);
+$("threadInner").addEventListener("click", homeClick);
+$("threadInner").addEventListener("keydown", (e) => { if (e.target.id === "homeInput" && e.key === "Enter" && !e.shiftKey && !IS_TOUCH) { e.preventDefault(); homeSend(); } });
 $("signOut").addEventListener("click", async () => { await Auth.signOut(); if (DEMO) location.href = "studio.html"; else route(); });
 $("tReset").addEventListener("click", viewerReset);
 $("tWire").addEventListener("click", (e) => { V.wire = !V.wire; e.currentTarget.setAttribute("aria-pressed", V.wire); applyWire(); });
@@ -2056,23 +2128,11 @@ $("panel").addEventListener("click", async (e) => {
     dl.disabled = true; const t = dl.textContent; dl.textContent = "Building";
     try { await Backend.exportFile(part, dl.dataset.dl); } catch (err) { toast(err.message || "Download failed."); }
     dl.disabled = false; dl.textContent = t; return;
-  }
-  if (e.target.closest("#anchorBtn")) {
-    const b = $("anchorBtn"); b.disabled = true; b.textContent = "Confirm in your wallet";
-    try { part.anchor = await Backend.anchor(part); save(); toast("Anchored on BOT Chain."); renderCanvas(); renderThread(); }
-    catch (err) { toast(err.message || "Anchor not completed."); b.disabled = false; b.textContent = "Anchor on BOT Chain"; }
-  }
-});
+  }});
 
 
 /* ============================================================ gate + routing */
 function showGate(show) { $("gate").hidden = !show; $("app").hidden = show; }
-async function gateWallet() {
-  const b = $("gateWallet"), err = $("gateErr"); err.textContent = ""; b.disabled = true; const t = b.textContent; b.textContent = "Waiting for your wallet";
-  try { await Auth.signInWithWallet(); } catch (e) { err.textContent = e.message || "Sign-in failed."; }
-  b.disabled = false; b.textContent = t;
-}
-$("gateWallet").addEventListener("click", gateWallet);
 Auth.onError = (e) => { $("gateErr").textContent = (e && e.message) || "Sign-in failed."; };
 
 function renderAll() {
@@ -2083,7 +2143,7 @@ function renderAll() {
 function fillAccount() {
   const s = Auth.getSession(), name = DEMO ? "Demo account" : Auth.displayName(s);
   $("acctName").textContent = name; $("avatar").textContent = (name.replace(/^0x/, "")[0] || "N");
-  $("acctSub").textContent = DEMO ? "Sample data" : (s && s.email ? "Google" : "Wallet");
+  $("acctSub").textContent = DEMO ? "Sample data" : (s && s.email ? "Google" : "Signed in");
 }
 /* ============================================================ AI picker */
 const DEMO_AI = { plan: "pro", default: "basic:deepseek", tiers: [
@@ -2138,6 +2198,7 @@ function renderAiBar() {
     return `<li role="option" tabindex="${ok ? 0 : -1}" data-tier="${esc(t.id)}" aria-selected="${on}" ${ok ? "" : 'aria-disabled="true"'} class="${on ? "on" : ""}${ok ? "" : " off"}"><span>${esc(tierName(t))}</span><small>${esc(meta)}</small></li>`;
   }).join("");
   $("aiNote").textContent = tierMeta(cur) && tierUsable(cur) ? `Only ${tierMeta(cur)}` : "";
+  if ($("main").classList.contains("is-home")) renderThread();     // Home shows the same AI choices
 }
 function tierMenu(open) {
   const m = $("tierMenu"), b = $("tierBtn");
@@ -2163,9 +2224,10 @@ async function loadConfig() {
 let booted = false;
 function route() {
   const signed = DEMO || !!Auth.getSession();
-  if (!signed) { showGate(true); booted = false; Auth.initGoogle([$("gateGoogle")]); return; }
+  if (!signed) { showGate(true); booted = false; Auth.initGoogle([$("gateGoogle"), $("gateSignUp")]).then(ok => { if (ok) $("gateBonus").style.display = ""; }); return; }
   showGate(false);
-  if (!booted) { booted = true; fillAccount(); refreshBalance(); loadConfig(); loadAi(); load().then(() => { if (!Auth.getSession() && !DEMO) return route(); renderAll(); if (location.hash === "#assembly") openAsm("start"); else if (/^#tool=/.test(location.hash)) openTool(location.hash.slice(6)); else if (!IS_TOUCH) $("input").focus(); }); }
+  if (Auth.showWelcome) Auth.showWelcome();
+  if (!booted) { booted = true; fillAccount(); refreshBalance(); loadConfig(); loadAi(); load().then(() => { if (!Auth.getSession() && !DEMO) return route(); renderAll(); consumeHandoff(); if (location.hash === "#assembly") openAsm("start"); else if (/^#tool=/.test(location.hash)) openTool(location.hash.slice(6)); else if (!IS_TOUCH) $("input").focus(); }); }
 }
 Auth.onChange(() => route());
 route();

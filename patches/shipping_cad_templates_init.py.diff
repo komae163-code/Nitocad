@@ -1,0 +1,20 @@
+--- cad_templates/__init__.py
++++ cad_templates/__init__.py
+@@ -22,6 +22,7 @@
+ from .civil import generate_road_segment, generate_box_culvert, generate_retaining_wall
+ from .pcb import generate_pcb_board
+ from .enclosure import generate_enclosure
++from .shipping_crate import generate_shipping_crate
+ from .fasteners import generate_hex_bolt, generate_socket_cap_screw, generate_hex_nut
+ from .building_part import generate_building
+ from .feature_tree_part import generate_feature_tree
+@@ -99,6 +100,9 @@
+     # Electronics enclosure: a printable case and lid sized to a dev board (see enclosure/ and cad_templates/enclosure.py)
+     "enclosure": generate_enclosure,
+ 
++    # Shipping crate pre-design for a machine of given size and mass (see shipping/ and cad_templates/shipping_crate.py)
++    "shipping_crate": generate_shipping_crate,
++
+     # Standard fasteners (dimensions from standards.py)
+     "hex_bolt": generate_hex_bolt,
+     "socket_cap_screw": generate_socket_cap_screw,

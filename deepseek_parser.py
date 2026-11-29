@@ -53,7 +53,7 @@ Choose exactly one part_type from this list, and extract only the parameters rel
 - spacer: outer_diameter_mm, inner_diameter_mm, length_mm
 - washer: outer_diameter_mm, inner_diameter_mm, thickness_mm
 - sphere: diameter_mm
-- gear: module, teeth, thickness_mm, bore_diameter_mm, pressure_angle (degrees; the word alpha on a gear means the pressure angle)
+- gear: module, teeth, thickness_mm, bore_diameter_mm, pressure_angle
 - pulley: outer_diameter_mm, belt_width_mm, bore_diameter_mm, thickness_mm, groove_depth_mm
 - sprocket: teeth, chain_pitch_mm, thickness_mm, bore_diameter_mm
 - structural_beam: beam_type ("i_beam"|"channel"), height_mm, width_mm, length_mm, thickness_mm
@@ -91,6 +91,8 @@ Choose exactly one part_type from this list, and extract only the parameters rel
 - box_culvert: clear_width_mm, clear_height_mm, length_mm, wall_thickness_mm, slab_thickness_mm, barrel_count
 - retaining_wall: length_mm, stem_height_mm, stem_thickness_base_mm, stem_thickness_top_mm, base_width_mm, base_thickness_mm, toe_length_mm
 - pcb_board: description (a printed circuit board, described by what it does. Copy the person's own words, joined with ' | ' when later messages change it. Never invent voltages, parts or sizes)
+- enclosure: board (library id: rpi5, rpi4b, rpi3bplus, rpizero2w, pico, uno-r3, uno-r4, leonardo, mega2560, nano, nano-every, mkr, esp32-devkitc, esp32-devkit-v1, nodemcu-v3, xiao, teensy40, teensy41, blackpill, feather, d1-mini, or "none" for an empty case), board_rotation_deg (0|90|180|270), part ("both"|"case"|"lid"), wall_mm, floor_mm, corner_radius_mm, side_clearance_mm, top_clearance_mm, standoff_height_mm, lid_style ("screw"|"slip"), lid_thickness_mm, lip_height_mm, lip_clearance_mm, lid_screw_diameter_mm, ports ("default"|"all"|"none"|list of that board's port ids), port_margin_mm, vent_walls (list from "N","E","S","W","lid"), vent_slot_width_mm, vent_gap_mm, cutouts (list of {wall: "N"|"E"|"S"|"W"|"lid", shape: "rect"|"circle", cx, z, w, h, d, label}), inner_length_mm, inner_width_mm, inner_height_mm (only with board "none" or auto_size false)
+- shipping_crate: machine_length_mm, machine_width_mm, machine_height_mm (the machine as it will stand in the crate), mass_kg (always required from the user: a model carries no material)
 - freeform: for anything irregular/organic/custom-profile that doesn't match a template above. operation ("revolve"|"sweep"|"loft"), profile_points (list of [x,y] mm pairs tracing the 2D cross-section/profile in order - this is the actual shape), revolve_axis ("X"|"Y", for revolve), revolve_angle_deg (default 360, for revolve), path_points (list of [x,y,z] mm points, for sweep), profiles (list of {"points":[[x,y],...],"z":number}, for loft)
 
 FREEFORM FIDELITY RULES (requirements, not suggestions):
@@ -110,6 +112,10 @@ Worked examples (illustrative shapes, not to be copied):
 {"part_type":"freeform","parameters":{"operation":"revolve","revolve_axis":"Y","revolve_angle_deg":360,"profile_points":[[0,0],[20,0],[19,20],[15,40],[10,60],[9,70],[10,80],[0,80]]},"material":null,"operations":[],"confidence":0.8}
 3. "Loft from a 30mm square base to a 10mm square top, 25mm tall" ->
 {"part_type":"freeform","parameters":{"operation":"loft","profiles":[{"points":[[-15,-15],[15,-15],[15,15],[-15,15]],"z":0},{"points":[[-5,-5],[5,-5],[5,5],[-5,5]],"z":25}]},"material":null,"operations":[],"confidence":0.8}
+
+ENCLOSURE RULES: for a case or box for a dev board (Raspberry Pi, Arduino, ESP32, Pico and the other ids above) return part_type "enclosure" with the board id and only the options the person asked for; the layout code sizes the case, places standoffs and cuts the ports. For an empty box with no board use simple_box instead. Do not invent a board id that is not in the list: ask which board they mean.
+
+SHIPPING CRATE RULES: for a crate, shipping box or export crate for a machine, return part_type "shipping_crate" with the machine's three dimensions and its mass. If the user gives no mass, ask for it: do not invent one. The crate is a preliminary pre-design, not a fabrication drawing or a lifting plan.
 
 PCB RULES: for a circuit board, return part_type "pcb_board" with only the description. The pcb planner chooses circuit blocks and checks the design, so do not put dimensions or components in parameters.
 
@@ -393,8 +399,6 @@ def parse_description(
     model: str = "deepseek-v4-flash",
 ) -> ParsedParameters:
     """Drop-in parser with explicit LLM/cache/regex provenance."""
-    import symbols
-    description = symbols.normalize(description)
     resolved_key = api_key or settings.DEEPSEEK_API_KEY
     # A circuit board is planned by the pcb pack (which checks the circuit), not by this parser, so a
     # board request never needs the model here: it is deterministic, free, and cannot be mislabelled

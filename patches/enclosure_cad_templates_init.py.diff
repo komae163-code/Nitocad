@@ -1,0 +1,20 @@
+--- cad_templates/__init__.py
++++ cad_templates/__init__.py
+@@ -21,6 +21,7 @@
+ )
+ from .civil import generate_road_segment, generate_box_culvert, generate_retaining_wall
+ from .pcb import generate_pcb_board
++from .enclosure import generate_enclosure
+ from .fasteners import generate_hex_bolt, generate_socket_cap_screw, generate_hex_nut
+ from .building_part import generate_building
+ from .feature_tree_part import generate_feature_tree
+@@ -95,6 +96,9 @@
+     # Electronics: a circuit board as a 3D solid (see pcb/ and cad_templates/pcb.py)
+     "pcb_board": generate_pcb_board,
+ 
++    # Electronics enclosure: a printable case and lid sized to a dev board (see enclosure/ and cad_templates/enclosure.py)
++    "enclosure": generate_enclosure,
++
+     # Standard fasteners (dimensions from standards.py)
+     "hex_bolt": generate_hex_bolt,
+     "socket_cap_screw": generate_socket_cap_screw,
