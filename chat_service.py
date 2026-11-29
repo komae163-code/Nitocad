@@ -801,8 +801,10 @@ def _default_reply(plan: Plan, part: dict) -> str:
                    else ", then press Generate when it looks right."))
     if part["spec"].get("part_type") == "assembly":
         n = len((part["spec"].get("parameters") or {}).get("parts") or [])
-        mated = (part["spec"].get("parameters") or {}).get("layout") == "mated"
-        how = "placed by how they connect" if mated else "laid out side by side"
+        layout = (part["spec"].get("parameters") or {}).get("layout")
+        how = {"mated": "placed by how they connect",
+               "coupled": "coupled, each part placed on the part it mates to",
+               "custom": "placed at their positions"}.get(layout, "laid out side by side")
         return (f"Here is a free preview of your assembly with {n} part line{'s' if n != 1 else ''}, {how}. "
                 "Tell me what to change, then press Generate when it looks right.")
     n = len(part["spec"].get("parameters") or {})

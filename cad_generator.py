@@ -236,12 +236,14 @@ class CADGenerator:
             elif params.part_type == "assembly" and assembly_route(params.parameters) == "mated":
                 # Fail-closed: interfaces that do not fit, or solids that collide, raise instead of
                 # quietly becoming a different assembly.
-                export_paths, assembly_report, resolved_spec, assembly_checks_data = self._generate_resolved_assembly(
+                export_paths, assembly_report, resolved_spec, assembly_checks_data, placed_parts = self._generate_resolved_assembly(
                     mated_spec(params.parameters), resolved_formats
                 )
                 # Store the RESOLVED spec (auto-corrections applied) with the job, so the exact
-                # assembly can be rebuilt on demand.
-                params.parameters = {"assembly": resolved_spec}
+                # assembly can be rebuilt on demand. "placed" is the same assembly as a placed parts list with the
+                # interface mate that placed each part, so it explodes, takes joints and subassemblies the way a
+                # coupled assembly does (coupling.py). The rebuild still goes through "assembly".
+                params.parameters = {"assembly": resolved_spec, "placed": placed_parts}
                 params.warnings = list(params.warnings) + [
                     f["message"] for f in assembly_report["findings"] if f["severity"] == "warning"
                 ]
@@ -253,6 +255,8 @@ class CADGenerator:
                     given = (params.parameters or {}).get("parts")
                     if given:   # the chat planner named the parts
                         layout = (params.parameters or {}).get("layout") or "row"
+                        if layout == "row" and any(isinstance(p, dict) and p.get("mate") for p in given):
+                            layout = "coupled"      # parts that say what they sit on are placed by their mates, never spread in a row
                         parts_spec = assembly_spec_from_parts(given, layout=layout)
                     else:       # read them out of the description
                         layout = "row"
@@ -260,7 +264,10 @@ class CADGenerator:
                 except Exception as exc:  # noqa: BLE001
                     raise AssemblyError(f"Assembly construction failed: {exc}") from exc
                 params.parameters = {"parts": parts_spec, "layout": layout}
-                export_paths, assembly_checks_data = self._generate_assembly(parts_spec, resolved_formats)
+                # A coupled assembly is placed part on part, so a part touching nothing is a real fault there.
+                # Row and custom layouts keep the old behaviour (see design_inspect.summary for what they say).
+                export_paths, assembly_checks_data = self._generate_assembly(
+                    parts_spec, resolved_formats, check_floating=(layout == "coupled"))
                 workplane_for_verify = None
             else:
                 try:
@@ -482,7 +489,7 @@ class CADGenerator:
         return {"stl": path}, stats
 
     def _generate_assembly(
-        self, parts_spec: "list[dict] | str", formats: list[str]
+        self, parts_spec: "list[dict] | str", formats: list[str], *, check_floating: bool = False
     ) -> tuple[dict[str, Path], dict]:
         """Build an assembly and export `formats`. Pass the parts list. A plain
         description string is still accepted and parsed, for older callers.
@@ -493,7 +500,7 @@ class CADGenerator:
                     parts_spec = normalize_assembly_spec(parse_assembly_description(parts_spec))
                 assembly = generate_assembly(parts_spec)
             with log_duration(logger, "assembly_checks"):
-                checks = self._assembly_checks(assembly, parts_spec, check_floating=False)
+                checks = self._assembly_checks(assembly, parts_spec, check_floating=check_floating)
         except Exception as exc:  # noqa: BLE001
             raise AssemblyError(f"Assembly construction failed: {exc}") from exc
         paths = self._export_assembly(assembly, f"assembly_{uuid.uuid4().hex}", formats,
@@ -567,14 +574,15 @@ class CADGenerator:
 
     def _generate_resolved_assembly(self, spec: dict, formats: list[str]):
         """Interface-driven assembly: resolve, gate, build, export. Returns
-        (export_paths, report, resolved_spec)."""
+        (export_paths, report, resolved_spec, checks, placed_parts)."""
         assembly, resolved, report = self._resolve_and_build_assembly(spec)
         placed = [{"name": p["id"], "part_type": p["part_type"], "parameters": p["parameters"]}
                   for p in resolved.resolved_spec()["parts"]]
         checks = self._assembly_checks(assembly, placed, check_floating=True)
         export_paths = self._export_assembly(assembly, f"assembly_{uuid.uuid4().hex}", formats,
                                              bom=(checks or {}).get("bom"), verify_parts=True)
-        return export_paths, report, resolved.resolved_spec(), checks
+        import coupling
+        return export_paths, report, resolved.resolved_spec(), checks, coupling.placed_parts_from_resolved(resolved)
 
     def _export_assembly(
         self, assembly: "cq.Assembly", base_name: str, formats: list[str], bom: dict | None = None,

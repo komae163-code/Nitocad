@@ -91,8 +91,10 @@ def _mid(b: AABB, i: int) -> float:
 
 # -------------------------------------------------------------- validation
 def validate_mate(mate: Any, label: str, errors: list[str],
-                  earlier: dict[str, dict[str, Any]], rotation: tuple[float, float, float]) -> dict[str, Any] | None:
-    """Structural validation. `earlier` maps already-placed part names to their normalized parts."""
+                  earlier: dict[str, dict[str, Any]], rotation: tuple[float, float, float],
+                  *, exact: bool = False) -> dict[str, Any] | None:
+    """Structural validation. `earlier` maps already-placed part names to their normalized parts.
+    `exact=True` means the caller measures the real rotated shape (coupling.py's aabb_of), so any rotation is allowed."""
     if not isinstance(mate, dict):
         errors.append(f"{label}: mate must be an object.")
         return None
@@ -111,7 +113,7 @@ def validate_mate(mate: Any, label: str, errors: list[str],
         errors.append(f"{label}: mate target {target!r} must be an EARLIER part "
                       f"({', '.join(earlier) if earlier else 'none placed yet'}).")
     else:
-        if not is_quarter_turn(rotation) or not is_quarter_turn(earlier[target].get("rotation", (0, 0, 0))):
+        if not exact and (not is_quarter_turn(rotation) or not is_quarter_turn(earlier[target].get("rotation", (0, 0, 0)))):
             errors.append(f"{label}: mates need both parts rotated in multiples of 90 degrees "
                           "(bounding boxes are only exact then); use explicit positions otherwise.")
     out: dict[str, Any] = {"type": mtype, "to": target}
@@ -174,9 +176,10 @@ def validate_mate(mate: Any, label: str, errors: list[str],
 
 # ------------------------------------------------------------------ solving
 def solve_mate(mate: dict[str, Any], moving_local: AABB, rotation: tuple[float, float, float],
-               target_world: AABB) -> tuple[float, float, float]:
-    """Position (assembly frame) for the moving part so the mate holds."""
-    b0 = world_aabb(moving_local, rotation)  # moving part's box at position (0,0,0)
+               target_world: AABB, *, rotated_box: AABB | None = None) -> tuple[float, float, float]:
+    """Position (assembly frame) for the moving part so the mate holds. `rotated_box` is the moving part's true box
+    after its rotation, at position (0,0,0), when the caller measured it; otherwise it comes from the local box."""
+    b0 = rotated_box if rotated_box is not None else world_aabb(moving_local, rotation)  # box at position (0,0,0)
     pos = [0.0, 0.0, 0.0]
     if mate["type"] == "face":
         ni, ns = _FACES[mate["face"]]

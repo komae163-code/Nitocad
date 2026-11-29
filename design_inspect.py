@@ -183,21 +183,51 @@ def refine(kind: str, spec: dict[str, Any], result: dict[str, Any], *, rebuild: 
         logging.getLogger(__name__).exception("design inspection failed")
         best_spec, best_result, changed = spec, result, False
     return {"spec": best_spec, "result": best_result, "changed": changed, "findings": findings, "checks": checks,
-            "summary": summary(kind, changed, findings, checks)}
+            "summary": summary(kind, changed, findings, checks, layout_of(best_spec) if kind == "assembly" else None)}
 
 
-def summary(kind: str, changed: bool, findings: list[dict[str, Any]], checks: int) -> str:
+def layout_of(spec: dict[str, Any] | None) -> str | None:
+    """How an assembly's parts were placed: "row", "custom", "coupled" or "mated". None when it is not known."""
+    try:
+        params = spec["parameters"]
+    except (KeyError, TypeError):
+        return None
+    if not isinstance(params, dict):
+        return None
+    if params.get("mates"):
+        return "mated"
+    layout = params.get("layout")
+    if isinstance(layout, str) and layout:
+        return layout.lower()
+    return "row" if params.get("parts") else None
+
+
+# What each layout's checks leave out, said plainly. A row is spread apart on purpose, so it cannot overlap and
+# "parts that touch nothing" is not tested. A custom layout is tested for overlaps only.
+_NOT_CHECKED = {
+    "row": "The parts are laid out side by side, not joined, so I did not check that they fit together. "
+           "Ask me to couple them to place them on each other.",
+    "custom": "I did not check for parts that touch nothing in this layout.",
+}
+
+
+def summary(kind: str, changed: bool, findings: list[dict[str, Any]], checks: int, layout: str | None = None) -> str:
     if not checks:
         return ""
-    what = "overlaps, parts that touch nothing" if kind == "assembly" else "routing and design rules"
+    loose_unchecked = kind == "assembly" and layout in _NOT_CHECKED
+    if kind == "assembly":
+        what = "overlaps" if loose_unchecked else "overlaps, parts that touch nothing"
+    else:
+        what = "routing and design rules"
     lead = f"Checked the finished {'board' if kind == 'pcb' else 'assembly'} for {what}."
     if changed:
         lead += " Fixed what it found and checked again."
+    tail = (" " + _NOT_CHECKED[layout]) if loose_unchecked else ""
     if any(f["code"] == "not_checked" for f in findings):
-        return lead + " " + next(f["detail"] for f in findings if f["code"] == "not_checked").capitalize() + "."
+        return lead + " " + next(f["detail"] for f in findings if f["code"] == "not_checked").capitalize() + "." + tail
     if not findings:
-        return lead + " Nothing wrong found."
+        return lead + (" None found." if loose_unchecked else " Nothing wrong found.") + tail
     items = "; ".join(f["detail"] for f in findings[:3])
     if any(f["severity"] == "fix" for f in findings):
-        return lead + " Still open: " + items + ". Tell me which to fix, or generate as it is."
-    return lead + " Worth a look: " + items + "."
+        return lead + " Still open: " + items + ". Tell me which to fix, or generate as it is." + tail
+    return lead + " Worth a look: " + items + "." + tail

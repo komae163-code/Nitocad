@@ -1,0 +1,1038 @@
+[
+ {
+  "id": "rpi5",
+  "name": "Raspberry Pi 5",
+  "maker": "Raspberry Pi",
+  "length": 85,
+  "width": 56,
+  "pcbThickness": 1.4,
+  "holes": [
+   {
+    "x": 3.5,
+    "y": 3.5,
+    "d": 2.7
+   },
+   {
+    "x": 61.5,
+    "y": 3.5,
+    "d": 2.7
+   },
+   {
+    "x": 3.5,
+    "y": 52.5,
+    "d": 2.7
+   },
+   {
+    "x": 61.5,
+    "y": 52.5,
+    "d": 2.7
+   }
+  ],
+  "ports": [
+   {
+    "id": "usbc-pwr",
+    "label": "USB-C power",
+    "edge": "S",
+    "center": 11.2,
+    "width": 9,
+    "height": 3.3,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "hdmi0",
+    "label": "micro-HDMI 0",
+    "edge": "S",
+    "center": 25.8,
+    "width": 7.4,
+    "height": 3.9,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "hdmi1",
+    "label": "micro-HDMI 1",
+    "edge": "S",
+    "center": 39.2,
+    "width": 7.4,
+    "height": 3.9,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "eth",
+    "label": "Gigabit Ethernet",
+    "edge": "E",
+    "center": 10.2,
+    "width": 16,
+    "height": 13.7,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "usb3",
+    "label": "USB 3.0 \u00d72 stack",
+    "edge": "E",
+    "center": 29.1,
+    "width": 13.2,
+    "height": 15.6,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "usb2",
+    "label": "USB 2.0 \u00d72 stack",
+    "edge": "E",
+    "center": 47,
+    "width": 13.2,
+    "height": 15.6,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "microsd",
+    "label": "microSD card",
+    "edge": "W",
+    "center": 28,
+    "width": 12,
+    "height": 3,
+    "bottomZ": -2.6,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 16,
+  "heightBelow": 2.6,
+  "notes": "Ethernet and USB swap sides versus the Pi 4B and the 3.5mm jack is gone \u2014 a Pi 4 case will not fit. The power button sits on the USB-C edge (custom cutout); add ~15mm inner height for the Active Cooler."
+ },
+ {
+  "id": "rpi4b",
+  "name": "Raspberry Pi 4 B",
+  "maker": "Raspberry Pi",
+  "length": 85,
+  "width": 56,
+  "pcbThickness": 1.4,
+  "holes": [
+   {
+    "x": 3.5,
+    "y": 3.5,
+    "d": 2.7
+   },
+   {
+    "x": 61.5,
+    "y": 3.5,
+    "d": 2.7
+   },
+   {
+    "x": 3.5,
+    "y": 52.5,
+    "d": 2.7
+   },
+   {
+    "x": 61.5,
+    "y": 52.5,
+    "d": 2.7
+   }
+  ],
+  "ports": [
+   {
+    "id": "usbc-pwr",
+    "label": "USB-C power",
+    "edge": "S",
+    "center": 11.2,
+    "width": 9,
+    "height": 3.3,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "hdmi0",
+    "label": "micro-HDMI 0",
+    "edge": "S",
+    "center": 26,
+    "width": 7.4,
+    "height": 3.9,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "hdmi1",
+    "label": "micro-HDMI 1",
+    "edge": "S",
+    "center": 39.5,
+    "width": 7.4,
+    "height": 3.9,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "audio",
+    "label": "3.5mm audio",
+    "edge": "S",
+    "center": 54,
+    "width": 7,
+    "height": 6,
+    "bottomZ": 0,
+    "defaultOn": false
+   },
+   {
+    "id": "eth",
+    "label": "Gigabit Ethernet",
+    "edge": "E",
+    "center": 45.75,
+    "width": 16,
+    "height": 13.7,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "usb3",
+    "label": "USB 3.0 \u00d72 stack",
+    "edge": "E",
+    "center": 27,
+    "width": 13.2,
+    "height": 15.6,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "usb2",
+    "label": "USB 2.0 \u00d72 stack",
+    "edge": "E",
+    "center": 9,
+    "width": 13.2,
+    "height": 15.6,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "microsd",
+    "label": "microSD card",
+    "edge": "W",
+    "center": 28,
+    "width": 12,
+    "height": 3,
+    "bottomZ": -2.6,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 16,
+  "heightBelow": 2.6,
+  "notes": "Port positions from the official Raspberry Pi 4B mechanical drawing."
+ },
+ {
+  "id": "rpi3bplus",
+  "name": "Raspberry Pi 3 B+",
+  "maker": "Raspberry Pi",
+  "length": 85,
+  "width": 56,
+  "pcbThickness": 1.4,
+  "holes": [
+   {
+    "x": 3.5,
+    "y": 3.5,
+    "d": 2.75
+   },
+   {
+    "x": 61.5,
+    "y": 3.5,
+    "d": 2.75
+   },
+   {
+    "x": 3.5,
+    "y": 52.5,
+    "d": 2.75
+   },
+   {
+    "x": 61.5,
+    "y": 52.5,
+    "d": 2.75
+   }
+  ],
+  "ports": [
+   {
+    "id": "usb-pwr",
+    "label": "micro-USB power",
+    "edge": "S",
+    "center": 10.6,
+    "width": 8,
+    "height": 3,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "hdmi",
+    "label": "HDMI",
+    "edge": "S",
+    "center": 32,
+    "width": 15.2,
+    "height": 6.5,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "audio",
+    "label": "3.5mm A/V",
+    "edge": "S",
+    "center": 53.5,
+    "width": 7,
+    "height": 6,
+    "bottomZ": 0,
+    "defaultOn": false
+   },
+   {
+    "id": "eth",
+    "label": "Gigabit Ethernet",
+    "edge": "E",
+    "center": 10.25,
+    "width": 16,
+    "height": 13.7,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "usb1",
+    "label": "USB 2.0 \u00d72 (by Ethernet)",
+    "edge": "E",
+    "center": 29,
+    "width": 13.2,
+    "height": 15.6,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "usb2",
+    "label": "USB 2.0 \u00d72 (far end)",
+    "edge": "E",
+    "center": 47,
+    "width": 13.2,
+    "height": 15.6,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "microsd",
+    "label": "microSD card",
+    "edge": "W",
+    "center": 28,
+    "width": 12,
+    "height": 3,
+    "bottomZ": -2.5,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 16,
+  "heightBelow": 2.5,
+  "notes": "Same outline, holes and port layout as the Pi 3 B and Pi 2 B \u2014 one case fits all three."
+ },
+ {
+  "id": "rpizero2w",
+  "name": "Raspberry Pi Zero 2 W",
+  "maker": "Raspberry Pi",
+  "length": 65,
+  "width": 30,
+  "pcbThickness": 1.4,
+  "holes": [
+   {
+    "x": 3.5,
+    "y": 3.5,
+    "d": 2.75
+   },
+   {
+    "x": 61.5,
+    "y": 3.5,
+    "d": 2.75
+   },
+   {
+    "x": 3.5,
+    "y": 26.5,
+    "d": 2.75
+   },
+   {
+    "x": 61.5,
+    "y": 26.5,
+    "d": 2.75
+   }
+  ],
+  "ports": [
+   {
+    "id": "minihdmi",
+    "label": "mini-HDMI",
+    "edge": "S",
+    "center": 12.4,
+    "width": 11.2,
+    "height": 4.6,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "usb-data",
+    "label": "micro-USB (data)",
+    "edge": "S",
+    "center": 41.4,
+    "width": 8,
+    "height": 3,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "usb-pwr",
+    "label": "micro-USB (power)",
+    "edge": "S",
+    "center": 54,
+    "width": 8,
+    "height": 3,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "microsd",
+    "label": "microSD card",
+    "edge": "W",
+    "center": 16.9,
+    "width": 12,
+    "height": 3,
+    "bottomZ": -2.5,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 5,
+  "heightBelow": 2.5,
+  "notes": "Assumes an unpopulated GPIO header; add ~8.5mm inner height if a header is fitted."
+ },
+ {
+  "id": "pico",
+  "name": "Raspberry Pi Pico / Pico W",
+  "maker": "Raspberry Pi",
+  "length": 51,
+  "width": 21,
+  "pcbThickness": 1,
+  "holes": [
+   {
+    "x": 2,
+    "y": 4.8,
+    "d": 2.1
+   },
+   {
+    "x": 49,
+    "y": 4.8,
+    "d": 2.1
+   },
+   {
+    "x": 2,
+    "y": 16.2,
+    "d": 2.1
+   },
+   {
+    "x": 49,
+    "y": 16.2,
+    "d": 2.1
+   }
+  ],
+  "ports": [
+   {
+    "id": "usb",
+    "label": "micro-USB",
+    "edge": "W",
+    "center": 10.5,
+    "width": 8,
+    "height": 3,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 4,
+  "heightBelow": 2,
+  "notes": "BOOTSEL button is on top \u2014 consider a lid hole (custom cutout) if you need it."
+ },
+ {
+  "id": "uno-r3",
+  "name": "Arduino Uno R3",
+  "maker": "Arduino",
+  "length": 68.58,
+  "width": 53.34,
+  "pcbThickness": 1.6,
+  "holes": [
+   {
+    "x": 13.97,
+    "y": 2.54,
+    "d": 3.2
+   },
+   {
+    "x": 66.04,
+    "y": 7.62,
+    "d": 3.2
+   },
+   {
+    "x": 66.04,
+    "y": 35.56,
+    "d": 3.2
+   },
+   {
+    "x": 15.24,
+    "y": 50.8,
+    "d": 3.2
+   }
+  ],
+  "ports": [
+   {
+    "id": "usb-b",
+    "label": "USB-B",
+    "edge": "W",
+    "center": 37.78,
+    "width": 12.5,
+    "height": 11,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "barrel",
+    "label": "DC barrel jack",
+    "edge": "W",
+    "center": 7.62,
+    "width": 9.5,
+    "height": 11,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 15,
+  "heightBelow": 3.5,
+  "notes": "Leave extra inner height if you plan to stack a shield (~+12mm per shield)."
+ },
+ {
+  "id": "uno-r4",
+  "name": "Arduino Uno R4",
+  "maker": "Arduino",
+  "length": 68.58,
+  "width": 53.34,
+  "pcbThickness": 1.6,
+  "holes": [
+   {
+    "x": 13.97,
+    "y": 2.54,
+    "d": 3.2
+   },
+   {
+    "x": 66.04,
+    "y": 7.62,
+    "d": 3.2
+   },
+   {
+    "x": 66.04,
+    "y": 35.56,
+    "d": 3.2
+   },
+   {
+    "x": 15.24,
+    "y": 50.8,
+    "d": 3.2
+   }
+  ],
+  "ports": [
+   {
+    "id": "usb-c",
+    "label": "USB-C",
+    "edge": "W",
+    "center": 37.78,
+    "width": 9,
+    "height": 3.3,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "barrel",
+    "label": "DC barrel jack",
+    "edge": "W",
+    "center": 7.62,
+    "width": 9.5,
+    "height": 11,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 15,
+  "heightBelow": 3.5,
+  "notes": "WiFi and Minima share this outline \u2014 the R3 footprint and hole pattern with USB-C. The USB-C centre is taken from the R3's socket; check it against your board."
+ },
+ {
+  "id": "leonardo",
+  "name": "Arduino Leonardo",
+  "maker": "Arduino",
+  "length": 68.58,
+  "width": 53.34,
+  "pcbThickness": 1.6,
+  "holes": [
+   {
+    "x": 13.97,
+    "y": 2.54,
+    "d": 3.2
+   },
+   {
+    "x": 66.04,
+    "y": 7.62,
+    "d": 3.2
+   },
+   {
+    "x": 66.04,
+    "y": 35.56,
+    "d": 3.2
+   },
+   {
+    "x": 15.24,
+    "y": 50.8,
+    "d": 3.2
+   }
+  ],
+  "ports": [
+   {
+    "id": "usb-micro",
+    "label": "micro-USB",
+    "edge": "W",
+    "center": 38.1,
+    "width": 8,
+    "height": 3,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "barrel",
+    "label": "DC barrel jack",
+    "edge": "W",
+    "center": 7.62,
+    "width": 9.5,
+    "height": 11,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 15,
+  "heightBelow": 3.5,
+  "notes": "Uno R3 footprint with a micro-USB socket."
+ },
+ {
+  "id": "mega2560",
+  "name": "Arduino Mega 2560 R3",
+  "maker": "Arduino",
+  "length": 101.6,
+  "width": 53.34,
+  "pcbThickness": 1.6,
+  "holes": [
+   {
+    "x": 13.97,
+    "y": 2.54,
+    "d": 3.2
+   },
+   {
+    "x": 66.04,
+    "y": 7.62,
+    "d": 3.2
+   },
+   {
+    "x": 96.52,
+    "y": 2.54,
+    "d": 3.2
+   },
+   {
+    "x": 66.04,
+    "y": 35.56,
+    "d": 3.2
+   },
+   {
+    "x": 90.17,
+    "y": 50.8,
+    "d": 3.2
+   },
+   {
+    "x": 15.24,
+    "y": 50.8,
+    "d": 3.2
+   }
+  ],
+  "ports": [
+   {
+    "id": "usb-b",
+    "label": "USB-B",
+    "edge": "W",
+    "center": 37.78,
+    "width": 12.5,
+    "height": 11,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "barrel",
+    "label": "DC barrel jack",
+    "edge": "W",
+    "center": 7.62,
+    "width": 9.5,
+    "height": 11,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 15,
+  "heightBelow": 3.5,
+  "notes": "Same outline and connector positions as the Arduino Due. Leave ~+12mm inner height per stacked shield."
+ },
+ {
+  "id": "nano",
+  "name": "Arduino Nano",
+  "maker": "Arduino",
+  "length": 43.18,
+  "width": 17.78,
+  "pcbThickness": 1.6,
+  "holes": [
+   {
+    "x": 1.27,
+    "y": 1.27,
+    "d": 1.8
+   },
+   {
+    "x": 41.91,
+    "y": 1.27,
+    "d": 1.8
+   },
+   {
+    "x": 41.91,
+    "y": 16.51,
+    "d": 1.8
+   },
+   {
+    "x": 1.27,
+    "y": 16.51,
+    "d": 1.8
+   }
+  ],
+  "ports": [
+   {
+    "id": "usb",
+    "label": "mini-USB",
+    "edge": "W",
+    "center": 8.89,
+    "width": 7.8,
+    "height": 4,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 6.5,
+  "heightBelow": 3,
+  "notes": "Assumes pin headers are not inserted into a socket (add below-board clearance if so)."
+ },
+ {
+  "id": "nano-every",
+  "name": "Arduino Nano Every / 33",
+  "maker": "Arduino",
+  "length": 45,
+  "width": 18,
+  "pcbThickness": 1.6,
+  "holes": [],
+  "ports": [
+   {
+    "id": "usb",
+    "label": "micro-USB",
+    "edge": "W",
+    "center": 9,
+    "width": 8,
+    "height": 3,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 6.5,
+  "heightBelow": 3,
+  "notes": "The modern 45\u00d718mm Nano outline \u2014 Every, 33 IoT, 33 BLE, RP2040 Connect. None have mounting holes, so retainer posts hold the board. The Nano ESP32 is the same size but has USB-C."
+ },
+ {
+  "id": "mkr",
+  "name": "Arduino MKR",
+  "maker": "Arduino",
+  "length": 61.5,
+  "width": 25,
+  "pcbThickness": 1.6,
+  "holes": [],
+  "ports": [
+   {
+    "id": "usb",
+    "label": "micro-USB",
+    "edge": "W",
+    "center": 12.5,
+    "width": 8,
+    "height": 3,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 6.5,
+  "heightBelow": 3,
+  "notes": "The whole MKR family shares this outline (WiFi 1010, Zero, WAN\u2026). No mounting holes; the JST battery lead needs a custom cutout if it leaves the case."
+ },
+ {
+  "id": "esp32-devkitc",
+  "name": "ESP32 DevKitC v4",
+  "maker": "Espressif",
+  "length": 54.4,
+  "width": 27.9,
+  "pcbThickness": 1.6,
+  "holes": [],
+  "ports": [
+   {
+    "id": "usb",
+    "label": "micro-USB",
+    "edge": "W",
+    "center": 13.95,
+    "width": 8,
+    "height": 3,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 8,
+  "heightBelow": 3.5,
+  "notes": "No mounting holes \u2014 Zapim generates corner retainer posts (tray mount) instead."
+ },
+ {
+  "id": "esp32-devkit-v1",
+  "name": "ESP32 DevKit V1 (30-pin)",
+  "maker": "DOIT",
+  "length": 51.45,
+  "width": 28.33,
+  "pcbThickness": 1.6,
+  "holes": [
+   {
+    "x": 2.38,
+    "y": 2.47,
+    "d": 3
+   },
+   {
+    "x": 49.08,
+    "y": 2.47,
+    "d": 3
+   },
+   {
+    "x": 2.38,
+    "y": 25.87,
+    "d": 3
+   },
+   {
+    "x": 49.08,
+    "y": 25.87,
+    "d": 3
+   }
+  ],
+  "ports": [
+   {
+    "id": "usb",
+    "label": "micro-USB",
+    "edge": "W",
+    "center": 14.17,
+    "width": 8,
+    "height": 3,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 8,
+  "heightBelow": 3.5,
+  "notes": "The common cheap ESP32 board. 38-pin variants are ~3mm longer and usually have no mounting holes \u2014 use the DevKitC preset or measure yours."
+ },
+ {
+  "id": "nodemcu-v3",
+  "name": "NodeMCU ESP8266 v3",
+  "maker": "Wemos/LOLIN",
+  "length": 58,
+  "width": 32,
+  "pcbThickness": 1.6,
+  "holes": [],
+  "ports": [
+   {
+    "id": "usb",
+    "label": "micro-USB",
+    "edge": "W",
+    "center": 16,
+    "width": 8,
+    "height": 3,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 8,
+  "heightBelow": 3.5,
+  "notes": "The wide LoLin v3 board. Clones vary by a millimetre or two and few have usable mounting holes \u2014 measure yours before printing."
+ },
+ {
+  "id": "xiao",
+  "name": "Seeed XIAO",
+  "maker": "Seeed Studio",
+  "length": 21,
+  "width": 17.5,
+  "pcbThickness": 1.2,
+  "holes": [],
+  "ports": [
+   {
+    "id": "usb",
+    "label": "USB-C",
+    "edge": "W",
+    "center": 8.75,
+    "width": 9,
+    "height": 3.3,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 4,
+  "heightBelow": 2,
+  "notes": "Covers the XIAO SAMD21 / RP2040 / ESP32-C3 / nRF52840 \u2014 one 21\u00d717.5mm outline. The USB-C socket overhangs the edge by ~1.5mm."
+ },
+ {
+  "id": "teensy40",
+  "name": "Teensy 4.0",
+  "maker": "PJRC",
+  "length": 35.56,
+  "width": 17.78,
+  "pcbThickness": 1.6,
+  "holes": [],
+  "ports": [
+   {
+    "id": "usb",
+    "label": "micro-USB",
+    "edge": "W",
+    "center": 8.89,
+    "width": 8,
+    "height": 3,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 5,
+  "heightBelow": 3,
+  "notes": "Same 1.4\u00d70.7in outline as the Teensy 3.2. No mounting holes \u2014 retainer posts hold it."
+ },
+ {
+  "id": "teensy41",
+  "name": "Teensy 4.1",
+  "maker": "PJRC",
+  "length": 60.96,
+  "width": 17.78,
+  "pcbThickness": 1.6,
+  "holes": [],
+  "ports": [
+   {
+    "id": "usb",
+    "label": "micro-USB",
+    "edge": "W",
+    "center": 8.89,
+    "width": 8,
+    "height": 3,
+    "bottomZ": 0,
+    "defaultOn": true
+   },
+   {
+    "id": "microsd",
+    "label": "microSD card",
+    "edge": "E",
+    "center": 8.89,
+    "width": 13,
+    "height": 3,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 5,
+  "heightBelow": 3,
+  "notes": "Same 2.4\u00d70.7in outline as the Teensy 3.6. The microSD socket sits on top at the far end, so its slot is just above the PCB."
+ },
+ {
+  "id": "blackpill",
+  "name": "STM32 Black Pill",
+  "maker": "WeAct",
+  "length": 52.81,
+  "width": 20.78,
+  "pcbThickness": 1.6,
+  "holes": [],
+  "ports": [
+   {
+    "id": "usb",
+    "label": "USB-C",
+    "edge": "W",
+    "center": 10.39,
+    "width": 9,
+    "height": 3.3,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 6.5,
+  "heightBelow": 3,
+  "notes": "WeAct STM32F4x1 board. The BOOT0 and NRST buttons are on top \u2014 add lid cutouts if you need to reach them."
+ },
+ {
+  "id": "feather",
+  "name": "Adafruit Feather",
+  "maker": "Adafruit",
+  "length": 50.8,
+  "width": 22.86,
+  "pcbThickness": 1.6,
+  "holes": [
+   {
+    "x": 2.54,
+    "y": 2.54,
+    "d": 2.5
+   },
+   {
+    "x": 48.26,
+    "y": 2.54,
+    "d": 2.5
+   },
+   {
+    "x": 48.26,
+    "y": 20.32,
+    "d": 2.5
+   },
+   {
+    "x": 2.54,
+    "y": 20.32,
+    "d": 2.5
+   }
+  ],
+  "ports": [
+   {
+    "id": "usb",
+    "label": "USB (micro/C)",
+    "edge": "W",
+    "center": 11.43,
+    "width": 9.5,
+    "height": 3.6,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 7,
+  "heightBelow": 2,
+  "notes": "Covers the classic Feather footprint; JST battery lead needs a custom cutout if external."
+ },
+ {
+  "id": "d1-mini",
+  "name": "Wemos D1 Mini",
+  "maker": "Wemos/LOLIN",
+  "length": 34.2,
+  "width": 25.6,
+  "pcbThickness": 1.6,
+  "holes": [],
+  "ports": [
+   {
+    "id": "usb",
+    "label": "micro-USB",
+    "edge": "S",
+    "center": 12.8,
+    "width": 8,
+    "height": 3,
+    "bottomZ": 0,
+    "defaultOn": true
+   }
+  ],
+  "heightAbove": 7,
+  "heightBelow": 3.5,
+  "notes": "No reliable mounting holes across revisions \u2014 tray mount posts are generated."
+ }
+]

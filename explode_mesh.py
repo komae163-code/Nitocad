@@ -48,7 +48,8 @@ def _encode(verts: Any, tris: Any, centre: Iterable[float]) -> str:
 
 
 def build(meshes: dict[str, tuple[Any, Any]], *, directions: dict[str, Iterable[float]] | None = None,
-          fixed: str | None = None, intended_contact: Iterable[tuple[str, str]] = ()) -> dict[str, Any]:
+          fixed: str | None = None, intended_contact: Iterable[tuple[str, str]] = (),
+          scales: dict[str, float] | None = None, sequence: list[str] | None = None) -> dict[str, Any]:
     """Viewer JSON: {"ok", "diag", "parts": [{"name", "tris", "pos", "off"}], "warnings", "sequence"}.
     `off` is how far the part moves, in mm, at the end of the slider; the viewer scales it by the slider value."""
     np = _np()
@@ -58,7 +59,8 @@ def build(meshes: dict[str, tuple[Any, Any]], *, directions: dict[str, Iterable[
     boxes = _boxes(meshes)
     dirs = {k: v for k, v in (directions or {}).items() if k in boxes}
     res = AE.explode(boxes, fixed=fixed if fixed in boxes else None, directions=dirs,
-                     intended_contact=[tuple(x) for x in intended_contact if len(x) == 2], max_factor=MAX_FACTOR)
+                     intended_contact=[tuple(x) for x in intended_contact if len(x) == 2], max_factor=MAX_FACTOR,
+                     scales={k: v for k, v in (scales or {}).items() if k in boxes})
     if not res["ok"]:
         return {"ok": False, "errors": res["errors"]}
     lo = [min(b["min"][i] for b in boxes.values()) for i in range(3)]
@@ -75,7 +77,8 @@ def build(meshes: dict[str, tuple[Any, Any]], *, directions: dict[str, Iterable[
         warnings.append("still overlapping when pulled apart: " + ", ".join("/".join(p) for p in res["unseparated"][:6]))
     if res["no_direction"]:
         warnings.append("no pull direction for: " + ", ".join(res["no_direction"][:8]))
-    return {"ok": True, "diag": diag, "parts": parts, "warnings": warnings, "sequence": res.get("sequence", []),
+    order = [n for n in (sequence or []) if n in boxes] or res.get("sequence", [])   # mates know the real order
+    return {"ok": True, "diag": diag, "parts": parts, "warnings": warnings, "sequence": order,
             "factor": res["factor"]}
 
 
