@@ -551,3 +551,40 @@ html[data-theme="dark"] .bubble{background:#161624;}
 
 .chat-search{display:block;width:calc(100% - 20px);box-sizing:border-box;margin:6px 10px 2px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-size:.86rem;}
 .chat-search:focus{outline:2px solid var(--orange);outline-offset:1px;}
+
+/* ============================================================ Guided / Professional */
+.mode-switch{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--surface);flex:none;}
+.mode-switch button{border:0;background:none;color:var(--ink-soft);font:600 .76rem inherit;padding:5px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;}
+.mode-switch button.on{background:var(--orange);color:#fff;}
+@media (max-width:560px){.mode-switch button{padding:5px 8px;font-size:.72rem;}}
+.gd,.pro{display:grid;gap:12px;}
+.gd-card,.pro-sec{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 14px;}
+.gd-card>b,.pro-sec>b{display:block;margin-bottom:8px;font-size:.92rem;}
+.gd-card p{margin:0;line-height:1.55;font-size:.9rem;} .gd-name{font-weight:700;}
+.gd-list{margin:0;padding:0;list-style:none;display:grid;gap:10px;}
+.gd-list li{font-size:.88rem;line-height:1.45;}
+.gd-list small{display:block;color:var(--ink-soft);font-size:.8rem;margin-top:2px;}
+.gd-val{font:600 .86rem 'IBM Plex Mono',monospace;color:var(--orange-deep);margin-left:6px;}
+.gd-steps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:.88rem;line-height:1.5;}
+.gd-chips{display:flex;flex-wrap:wrap;gap:8px;}
+.gd-quiet{margin:0;color:var(--ink-soft);font-size:.86rem;}
+.pro-table{width:100%;border-collapse:collapse;font-size:.84rem;}
+.pro-table th{text-align:left;color:var(--ink-soft);font:600 .7rem 'IBM Plex Mono',monospace;letter-spacing:.05em;text-transform:uppercase;padding:0 0 6px;}
+.pro-table td{padding:6px 0;border-top:1px solid var(--line);} .pro-table .pro-v{font:600 .84rem 'IBM Plex Mono',monospace;text-align:right;} .pro-table .pro-u{color:var(--ink-soft);width:3.2em;padding-left:8px;}
+.pro-revs{display:grid;gap:6px;}
+.pro-rev{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 10px;cursor:pointer;font-size:.84rem;}
+.pro-rev.on{border-color:var(--orange-deep);} .pro-rev b{font:700 .8rem 'IBM Plex Mono',monospace;} .pro-rev span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-soft);} .pro-rev em{font-style:normal;font-size:.72rem;color:var(--orange-deep);}
+.pro-export{display:grid;gap:4px;margin-bottom:8px;}
+.pro-export div{display:grid;grid-template-columns:3.4em 5.6em 1fr;gap:8px;align-items:baseline;font-size:.82rem;}
+.pro-export span{font:600 .78rem 'IBM Plex Mono',monospace;} .pro-export small{color:var(--ink-soft);} .pro-export .ok{color:var(--botchain-bright-deep);} .pro-export .locked{color:var(--ink-soft);font-weight:500;}
+/* Guided and Professional views of assemblies and code-generated parts (they reuse the .asm-* findings and table styles) */
+.gd-card .asm-find{margin-bottom:8px;} .gd-card .asm-ok{margin-bottom:8px;} .gd-card .asm-fine,.pro-sec .asm-fine{margin:8px 0 0;}
+.gd-more{margin-top:10px;} .gd-more summary{cursor:pointer;color:var(--orange-deep);font-weight:600;font-size:.84rem;padding:6px 0;} .gd-more[open] summary{margin-bottom:8px;}
+.gd-list li b{font:700 .82rem 'IBM Plex Mono',monospace;}
+.gd-card .btn,.pro-sec .btn{margin-top:10px;}
+a.home-link{text-decoration:none;display:inline-block;}
+.pro-sec .asm-scroll{margin:0 0 10px;}
+.pro-table td{word-break:break-word;}
+.pro-sec .home-link{margin-right:14px;}
+/* text in these views uses the theme's readable accent (--orange-deep): --orange is a near-black fill and disappears on the dark theme */
+.pro-sec .home-link{color:var(--orange-deep);text-decoration:underline;text-underline-offset:3px;}

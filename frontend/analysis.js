@@ -184,12 +184,22 @@ function makeViewer(canvas) {
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.1));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(1, -2, 3); scene.add(sun);
   const controls = new OrbitControls(camera, canvas);
-  const V = { renderer, scene, camera, controls, mesh: null, fitted: false };
+  const V = { renderer, scene, camera, controls, mesh: null, fitted: false, touched: false };
+  controls.addEventListener("start", () => { V.touched = true; });
   const render = () => renderer.render(scene, camera);
   controls.addEventListener("change", render);
+  /* Fit by the narrower of the vertical and horizontal view angles, so a long part is not cut off on a tall, narrow phone canvas. */
+  function fit() {
+    const s = V.mesh.geometry.boundingSphere, vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
+    const half = Math.min(vHalf, Math.atan(Math.tan(vHalf) * camera.aspect)), d = s.radius / Math.sin(half) * 1.1;
+    camera.near = d / 200; camera.far = d * 20; camera.position.set(s.center.x + d * 0.6, s.center.y - d * 0.8, s.center.z + d * 0.5);
+    controls.target.copy(s.center); camera.updateProjectionMatrix(); controls.update();
+  }
   function resize() {
     const w = canvas.clientWidth || 600, h = canvas.clientHeight || 400;
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); render();
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    if (V.mesh && !V.touched) fit();            // the canvas may be laid out after the first mesh arrives, or rotated
+    render();
   }
   new ResizeObserver(resize).observe(canvas);
   V.render = render;
@@ -202,11 +212,7 @@ function makeViewer(canvas) {
     g.computeVertexNormals(); g.computeBoundingSphere();
     V.mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.75, metalness: 0.05 }));
     scene.add(V.mesh);
-    if (!V.fitted) {
-      const s = g.boundingSphere, d = s.radius / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.25;
-      camera.near = d / 200; camera.far = d * 20; camera.position.set(s.center.x + d * 0.6, s.center.y - d * 0.8, s.center.z + d * 0.5);
-      controls.target.copy(s.center); camera.updateProjectionMatrix(); controls.update(); V.fitted = true;
-    }
+    if (!V.fitted) { fit(); V.fitted = true; }
     render();
   };
   resize();

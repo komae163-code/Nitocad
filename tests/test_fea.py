@@ -111,7 +111,8 @@ def test_deck_c3d4_and_c3d10_and_summed_loads():
 def test_frd_and_dat_parsers_reject_bad_output():
     frd = " -4  DISP        4    1\n -1         1 1.00000E-03-2.00000E-03 0.00000E+00\n -3\n -4  STRESS      6    1\n -1         1 1.0E+06 0.0E+00 0.0E+00 0.0E+00 0.0E+00 0.0E+00\n -3\n"
     d, s = cx.parse_frd(frd, {1})
-    assert d[1] == (1e-3, -2e-3, 0.0) and math.isclose(s[1], 1e6)          # negative number run onto the previous field
+    # the deck is in mm / MPa, so FRD values come back in mm and MPa and the parser converts them to m and Pa
+    assert d[1] == (1e-6, -2e-6, 0.0) and math.isclose(s[1], 1e12)          # negative number run onto the previous field
     with pytest.raises(SolverFailure):
         cx.parse_frd(frd, {1, 2})                                          # node 2 missing
     with pytest.raises(SolverFailure):
@@ -287,3 +288,27 @@ def test_real_tools_cantilever(tmp_path):  # pragma: no cover - runs only where 
     out = service.run_static(step.read_bytes(), body)
     ratio = out["summary"]["maxDisplacementMm"] / (BEAM[1] * 1000)
     assert 0.9 < ratio < 1.1
+
+
+def test_deck_is_written_in_mm_n_mpa_and_results_come_back_in_si():
+    # Regression: CalculiX 2.21 rejected valid tets with "nonpositive jacobian" when the deck was in metres (found with the
+    # real solver). The deck must be mm / N / MPa / t per mm3, and the parsers must convert back to m and Pa.
+    mesh = box_mesh(1, .1, .1, 2, 1, 1, order=2)
+    deck = cx.write_deck(mesh, STEEL, [(0, -1000.0, 0)])
+    lines = deck.splitlines()
+    written = {}
+    for l in lines[lines.index("*NODE") + 1:]:
+        if l.startswith("*"):
+            break
+        f = l.split(",")
+        written[int(f[0])] = [float(v) for v in f[1:]]
+    assert all(math.isclose(written[n][a], mesh.nodes[n][a] * 1000.0, abs_tol=1e-9) for n in mesh.nodes for a in range(3))   # mm
+    elastic = float(lines[lines.index("*ELASTIC") + 1].split(",")[0])
+    assert math.isclose(elastic, 210e3)                                   # MPa
+    density = float(lines[lines.index("*DENSITY") + 1])
+    assert math.isclose(density, 7850.0e-12)                              # tonne per mm3
+    cload = lines[lines.index("*CLOAD") + 1:lines.index("*NODE FILE,OUTPUT=3D")]
+    assert math.isclose(sum(float(l.split(",")[2]) for l in cload if l.split(",")[1] == "2"), -1000.0, rel_tol=1e-9)   # loads stay in N
+    frd = " -4  DISP        4    1\n -1         1 1.00000E+00 0.00000E+00 0.00000E+00\n -3\n -4  STRESS      6    1\n -1         1 1.0E+00 0.0E+00 0.0E+00 0.0E+00 0.0E+00 0.0E+00\n -3\n"
+    d, s = cx.parse_frd(frd, {1})
+    assert d[1] == (1e-3, 0.0, 0.0) and math.isclose(s[1], 1e6)            # 1 mm -> 0.001 m, 1 MPa -> 1e6 Pa

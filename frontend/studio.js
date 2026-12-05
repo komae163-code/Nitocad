@@ -12,6 +12,7 @@ import { analyzeMesh, describeFace, describePair, fmtLen, splitIslands } from ".
 import { applyRealisticLook, prepareStlGeometry, buildPartObject, materialFor, setWireframe, disposeObject } from "./viewer-look.js";
 import * as Home from "./home.js";
 import * as Inspector from "./inspector.js";
+import * as Modes from "./modes.js";
 
 const Auth = window.NitoAuth;
 const BASE = Auth.API_BASE;
@@ -746,6 +747,19 @@ function followupsHtml(part) {
 /* ============================================================ Home (the screen before a design has started) */
 const homeStore = (() => { try { return window.localStorage; } catch (e) { return { getItem() { return null; }, setItem() {} }; } })();
 let homeOb = Home.readOnboarding(homeStore);
+/* Guided / Professional: one project, two ways to look at it. An explicit choice is remembered; until then it follows how experienced the person said they are. */
+let workspaceMode = Modes.readMode(homeStore, homeOb.level);
+function renderModeSwitch() { $("modeSwitch").innerHTML = Modes.modeSwitchHtml(workspaceMode, esc); document.documentElement.dataset.mode = workspaceMode; }
+function setMode(m) {
+  if (!Modes.MODES.some((x) => x.id === m) || m === workspaceMode) return;
+  workspaceMode = m; Modes.saveMode(homeStore, m);
+  renderModeSwitch(); renderCanvas();
+}
+function modeSpecsHtml(part, c) {
+  const vers = versionsOf(c, part);
+  const ctx = { esc, versions: vers.map((p) => ({ id: p.id, title: p.title })), currentId: part.id, hasRequirements: Array.isArray(part.reqResults) && part.reqResults.length > 0 };
+  return workspaceMode === "guided" ? Modes.guidedHtml(part, ctx) : Modes.professionalHtml(part, ctx);
+}
 function homeTiers() {
   if (!S.ai) return [];
   const cur = S.ai.tiers.find((x) => x.models.some((m) => m.id === S.model)) || S.ai.tiers[0];
@@ -1130,8 +1144,9 @@ function renderCanvas() {
     if (part.notes && part.notes.length) notes = `<div class="note"><b>Notes on this part</b><ul>${part.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
     const vers = versionsOf(c, part);
     const stateCard = Inspector.stateHtml(Inspector.engineeringState(part, { versionIndex: vers.findIndex((p) => p.id === part.id), versionCount: vers.length, processLabels: Object.fromEntries(CHECK_PROCESSES.map((p) => [p[0], p[1]])) }), esc);
-    if (isCodegen(part)) { panel.innerHTML = stateCard + codegenSpecsHtml(part) + requirementsHtml(part); codegenMount(part); return; }
-    panel.innerHTML = stateCard + (part.partType === "assembly" ? `${isVehicle(part) ? vehicleBoxHtml(part) : ""}${assemblyHtml(part)}${requirementsHtml(part)}` : `<div class="kv">${rows}</div>${notes}${requirementsHtml(part)}`);
+    /* every kind of part goes through the Guided / Professional views; a vehicle plan sits above its assembly view */
+    if (isCodegen(part)) { panel.innerHTML = stateCard + modeSpecsHtml(part, c) + requirementsHtml(part); codegenMount(part); return; }
+    panel.innerHTML = stateCard + (isVehicle(part) ? vehicleBoxHtml(part) : "") + modeSpecsHtml(part, c) + requirementsHtml(part);
     if (isVehicle(part)) loadVehicleSummary(part);
   } else if (S.tab === "files" && isCodegen(part)) {
     panel.innerHTML = codegenFilesHtml();
@@ -1197,15 +1212,6 @@ function codegenChips(part) {
   const f = part.facts || {}, size = Array.isArray(f.size_mm) ? f.size_mm.map((n) => +Number(n).toFixed(1)).join(" x ") + " mm" : "";
   return '<span class="spec-chip">written as code</span>' + (size ? `<span class="spec-chip">${esc(size)}</span>` : "");
 }
-function codegenSpecsHtml(part) {
-  const f = part.facts || {};
-  let rows = '<div class="row"><span>made</span><span>written as code</span></div>';
-  if (Array.isArray(f.size_mm)) rows += `<div class="row"><span>size</span><span>${esc(f.size_mm.map((n) => +Number(n).toFixed(2)).join(" x "))} mm</span></div>`;
-  if (f.mass_g != null) rows += `<div class="row"><span>mass</span><span>${esc(f.mass_g)} g</span></div>`;
-  else if (f.mass_note) rows += `<div class="row"><span>mass</span><span>${esc(f.mass_note)}</span></div>`;
-  return `<div class="kv">${rows}</div><div class="note"><b>Adjust it for free</b><p>Moving a slider re-runs the saved code. No AI is used and nothing is charged. These changes are not saved as a new version, so to keep one, ask for it in the chat.</p>` +
-    '<div id="cgSliders">Loading the sliders...</div></div>';
-}
 function codegenFilesHtml() {
   const rows = [["STEP", "step", "3D solid for CAD and CAM"], ["STL", "stl", "Mesh for 3D printing"], ["ZIP", "package", "STEP, STL, the code, and credits for any library parts"]];
   return '<div class="note"><b>Already paid for</b><p>Writing the part covered these files. They are built from the code at the slider values you have now. To read or edit the code itself, open the <a href="codegen.html">code page</a>.</p></div><div class="files">' +
@@ -1251,6 +1257,8 @@ $("panel").addEventListener("input", (e) => {
   const v = el.dataset.int === "1" ? Math.round(+el.value) : +el.value;
   part.cgValues = Object.assign({}, part.cgValues || {}, { [el.dataset.cgP]: v });
   const out = $("cgo_" + el.dataset.cgP); if (out) out.textContent = cgFmt(v) + " " + el.dataset.unit;
+  const pnl = $("panel");   // the Professional values table follows the slider
+  if (pnl && pnl.querySelectorAll) pnl.querySelectorAll("[data-cg-val]").forEach((cell) => { if (cell.dataset.cgVal === el.dataset.cgP) cell.textContent = cgFmt(v); });
   clearTimeout(cgTimer);
   cgTimer = setTimeout(() => { stlCache.delete(part.id + ":" + (part.jobId || part.demoKind || "")); viewerShow(part); }, 280);
 });
@@ -1279,8 +1287,6 @@ function checkCardHtml(part) {
     : `<p>Checks this version against general rules for ${label}, such as wall thickness, corners, holes, draft or overhangs. It reads the part's mesh and dimensions. Guidance only, not a certified review.</p><button class="btn btn-primary btn-sm" data-check="${cur}">Run check · ${cost} credits</button>`;
   return `<div class="check-card"><div class="kick">Manufacturability check</div><div class="followups">${chips}</div>${body}</div>`;
 }
-/* The Specs-tab section for an assembly: its parts with positions and mass, then the findings.
-   Positions come from the stored parts list, mass and size from the report the build produced. */
 function demoReport(process) {
   return { process, process_label: process, headline: "0 problems, 1 to review, 2 passed, 1 not checked.", disclaimer: "Demo data, not a real check.",
     checks: [{ id: "closed", title: "Mesh is closed", status: "pass", detail: "Every edge is shared by two triangles." },
@@ -1361,39 +1367,6 @@ async function downloadVehiclePackage(part) {
 function vehicleFileRows(part, lock) {
   return `<div class="file"><span class="ext">3D</span><div class="what"><b>Exploded view</b><span>Pull the parts apart and watch the assembly order. Free.</span></div><button class="btn btn-ghost btn-sm" data-veh-exploded="${esc(part.id)}">Open</button></div>` +
     `<div class="file${lock ? " locked" : ""}"><span class="ext">ZIP</span><div class="what"><b>Vehicle package</b><span>${lock ? "Unlocks when you press Generate" : "Folders, parts list with hashes, sizes, checks and notices"}</span></div><button class="btn btn-ghost btn-sm" ${lock ? "disabled" : `data-veh-package="${esc(part.id)}"`}>${lock ? "Locked" : "Download"}</button></div>`;
-}
-function assemblyHtml(part) {
-  const a = (part.facts && part.facts.assembly) || {}, bom = a.bom || {}, mp = a.mass_properties || {};
-  const size = a.overall_size_mm, cg = mp.center_of_mass_mm;
-  let rows = `<div class="row"><span>parts</span><span>${bom.part_count || 0} (${bom.line_count || 0} on the list)</span></div>`;
-  if (size) rows += `<div class="row"><span>overall size</span><span>${size.map((v) => Number(v).toFixed(1)).join(" x ")} mm</span></div>`;
-  rows += `<div class="row"><span>mass</span><span>${mp.parts_counted ? esc(mp.mass_g) + " g" + (mp.complete ? "" : " (partial)") : "unknown"}</span></div>`;
-  if (cg && mp.complete) rows += `<div class="row"><span>centre of mass</span><span>${cg.map((v) => Number(v).toFixed(1)).join(", ")} mm</span></div>`;
-
-  const inter = a.interferences || [], groups = a.disconnected_groups || [], skipped = a.unchecked_pairs || [];
-  let found = "";
-  inter.forEach((i) => { found += `<li class="${i.severity === "major" ? "bad" : "warn"}"><b>${esc(i.a)}</b> and <b>${esc(i.b)}</b> overlap by ${esc(i.volume_mm3)} mm\u00b3${i.severity === "major" ? " (serious)" : ""}</li>`; });
-  groups.forEach((g) => { found += `<li class="warn">Not touching the rest: ${g.map(esc).join(", ")}</li>`; });
-  skipped.forEach((s) => { found += `<li class="warn">Could not check <b>${esc(s.a)}</b> against <b>${esc(s.b)}</b>: ${esc(s.reason)}</li>`; });
-  const checks = found
-    ? `<ul class="asm-find">${found}</ul>`
-    : '<p class="asm-ok">No overlaps or floating parts found.</p>';
-
-  /* One row per part (where it sits, how big, what it weighs) when the server sent them. Older saved
-     versions have only the grouped parts list, so that is the fallback. */
-  const num = (v) => +(+v).toFixed(1);
-  const per = (a.parts || []).map((p) => `<tr><td title="${esc(p.name)}">${esc(p.label || p.name)}<small>${esc(p.part_type || "")}</small></td><td>${esc((p.position_mm || []).map(num).join(", "))}</td>` +
-    `<td>${p.size_mm ? esc(p.size_mm.map(num).join(" x ")) : ""}</td><td>${p.mass_g != null ? esc(p.mass_g) : "-"}</td></tr>`).join("");
-  const list = (bom.rows || []).map((r) => `<tr><td>${esc(r.item)}</td><td>${esc(r.quantity)}</td><td>${esc(r.names.length > 1 ? r.names[0] + " +" + (r.names.length - 1) : r.names[0])}<small>${esc(r.part_type)}</small></td>` +
-    `<td>${esc(r.material || "-")}</td><td>${r.total_mass_g == null ? "-" : esc(r.total_mass_g)}</td></tr>`).join("");
-  const table = per
-    ? `<div class="asm-scroll"><table class="asm-table"><thead><tr><th>Part</th><th>Position mm</th><th>Size mm</th><th>g</th></tr></thead><tbody>${per}</tbody></table></div>`
-    : list ? `<div class="asm-scroll"><table class="asm-table"><thead><tr><th>#</th><th>Qty</th><th>Part</th><th>Material</th><th>g</th></tr></thead><tbody>${list}</tbody></table></div>` : "";
-  const notes = (part.notes || []).length ? `<div class="note"><b>Notes</b><ul>${part.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : "";
-  return `<div class="kv">${rows}</div><div class="asm"><h4>Checks</h4>${checks}` +
-    `<p class="asm-fine">Geometric checks only. Not a fit, clearance or tolerance analysis.</p>` +
-    `<h4>Parts list</h4>${table}` +
-    (a.bom_csv ? `<button type="button" class="btn btn-ghost btn-sm" data-bom-csv>Download parts list (CSV)</button>` : "") + `</div>${notes}`;
 }
 /* Requirements: said once in the chat ("must fit in 100 x 80 x 60 mm"), re-checked on every version. */
 function requirementsHtml(part) {
@@ -1961,7 +1934,7 @@ async function asmImpact() {
   if (!res.ok) { out.innerHTML = asmErr(res.authExpired ? "Your session expired. Sign in again." : res.detail); return; }
   out.innerHTML = `<div class="asm-card"><h4>Impact</h4><pre class="sc" style="white-space:pre-wrap;margin:0;font-size:.78rem">${esc(JSON.stringify(res.data, null, 2))}</pre></div>`;
 }
-const TOOLS = { aerospace: ["Aerospace", "aerospace.html"], civil: ["Civil tools", "civil.html"], analysis: ["Stress analysis", "analysis.html"], learn: ["Learn", "learn.html"], import: ["Import and edit", "import.html"], refine: ["Prompt refine", "refine.html"] };
+const TOOLS = { aerospace: ["Aerospace", "aerospace.html"], civil: ["Civil tools", "civil.html"], analysis: ["Stress analysis", "analysis.html"], automation: ["Automation", "automation.html"], learn: ["Learn", "learn.html"], import: ["Import and edit", "import.html"], refine: ["Prompt refine", "refine.html"] };
 function openTool(k) {
   const t = TOOLS[k]; if (!t) return;
   closeSide(); $("asmView").hidden = true; $("toolTitle").textContent = t[0];
@@ -2001,6 +1974,12 @@ $("canvasBtn").addEventListener("click", () => { const c = chat(), p = c && last
 $("creditChip").addEventListener("click", openCredits);
 $("newChat").addEventListener("click", () => { S.activeId = null; S.activePartId = null; closeCanvas(); closeSide(); renderAll(); $("input").focus(); });
 $("chatSearch").addEventListener("input", renderSide);
+$("modeSwitch").addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (b) setMode(b.dataset.mode); });
+$("panel").addEventListener("click", (e) => {
+  const say = e.target.closest("[data-guided-say]"); if (say) { send(say.dataset.guidedSay); return; }
+  const ver = e.target.closest("[data-pro-version]"); if (ver) { openCanvas(ver.dataset.proVersion, "specs"); return; }
+  const tab = e.target.closest("[data-pro-tab]"); if (tab) { S.tab = tab.dataset.proTab; renderCanvas(); }
+});
 $("threadInner").addEventListener("click", homeClick);
 $("threadInner").addEventListener("keydown", (e) => { if (e.target.id === "homeInput" && e.key === "Enter" && !e.shiftKey && !IS_TOUCH) { e.preventDefault(); homeSend(); } });
 $("signOut").addEventListener("click", async () => { await Auth.signOut(); if (DEMO) location.href = "studio.html"; else route(); });
@@ -2138,7 +2117,7 @@ Auth.onError = (e) => { $("gateErr").textContent = (e && e.message) || "Sign-in 
 function renderAll() {
   const c = chat();
   $("chatTitle").textContent = c ? c.title : "New design";
-  renderSide(); renderThread(); renderCanvas();
+  renderModeSwitch(); renderSide(); renderThread(); renderCanvas();
 }
 function fillAccount() {
   const s = Auth.getSession(), name = DEMO ? "Demo account" : Auth.displayName(s);

@@ -17,8 +17,9 @@ Runs are background jobs: POST returns a job id at once, and the browser polls t
 Units in the request: millimetres for sizes, newtons (or kN) for forces, pascals for material numbers. Results
 are in SI (metres, pascals) with a summary in mm and MPa.
 """
-from __future__ import annotations
-
+# NOTE: no `from __future__ import annotations` here. slowapi's @limiter.limit wraps each route, so FastAPI
+# would resolve string annotations against slowapi's globals, not this module's, and treat `wallet` as a
+# required query parameter ("query.wallet: Field required"). Real annotations avoid that.
 import base64
 import binascii
 import time

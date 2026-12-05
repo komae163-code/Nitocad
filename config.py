@@ -81,6 +81,15 @@ class Settings(BaseSettings):
     RATE_LIMIT_SHIPPING: str = "30/minute"
     SHIPPING_MAX_FILE_BYTES: int = 25 * 1024 * 1024
 
+    # Automation runs (automation/, automation_api.py): durable multi-step workflows with dependency order, retries,
+    # approvals and evidence. The engine charges nothing itself; a CAD_GENERATE task spends one generation like POST /generate.
+    RATE_LIMIT_AUTOMATION: str = "60/minute"
+    AUTOMATION_DB_PATH: str = ""            # empty = automation.db next to DB_PATH (on the persistent volume if DB_PATH is)
+    AUTOMATION_MAX_WORKERS: int = 2         # tasks running at once
+    AUTOMATION_MAX_ACTIVE_PER_USER: int = 3 # runs queued or running per account
+    RATE_LIMIT_AUTOMATION_PLAN: str = "10/hour"   # the workflow planner makes an AI call, so it is limited harder than the rest
+    AUTOMATION_PLANNER_MODEL: str | None = None   # defaults to DEEPSEEK_DEFAULT_MODEL
+
     # File upload and analysis in CAD Studio (STEP/IGES/BREP, PDF, images). Free for now,
     # so these limits are what protect the server and the vision model bill.
     FILE_MAX_UPLOAD_MB: int = 15

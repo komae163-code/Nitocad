@@ -16,6 +16,7 @@ import importlib.metadata
 import math
 import pathlib
 import tempfile
+import logging
 import threading
 from typing import Any, Iterable, Sequence
 
@@ -299,7 +300,9 @@ def preprocess_step(step_bytes: bytes, supports: list[dict[str, Any]], loads: li
     with _GMSH_LOCK:
         initialized = False
         try:
-            gmsh.initialize([])
+            # interruptible=False: gmsh otherwise installs a signal handler, which Python only allows on the main thread. The web
+            # routes and the job pool run this in worker threads, and with the default every real run failed (found with a real browser).
+            gmsh.initialize([], interruptible=False)
             initialized = True
             _configure_gmsh(gmsh, element_order)
             gmsh.model.add("nitocad_fea")
@@ -354,6 +357,7 @@ def preprocess_step(step_bytes: bytes, supports: list[dict[str, Any]], loads: li
         except (FEAInputError, IntegrationUnavailable, SolverFailure):
             raise
         except Exception as error:  # noqa: BLE001
+            logging.getLogger("nitocad.fea").warning("gmsh meshing failed: %r", error, exc_info=True)   # the reason stays in the server log
             raise SolverFailure("SOLVER_STEP_IMPORT_FAILED", "gmsh failed to import or mesh the STEP geometry.") from error
         finally:
             if initialized:

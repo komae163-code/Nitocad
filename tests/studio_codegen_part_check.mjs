@@ -1,6 +1,7 @@
 // Run from the project root:  node tests/studio_codegen_part_check.mjs
 // Exercises the code-part functions in frontend/studio.js with stand-ins for the page. No browser, no network.
 import fs from "node:fs";
+import * as Modes from "../frontend/modes.js";   // the Guided and Professional views now draw a code part's specs
 const src = fs.readFileSync("frontend/studio.js", "utf8");
 const a = src.indexOf("/* ============================================================ code parts");
 const b = src.indexOf("/* ============================================================ manufacturability check");
@@ -27,14 +28,16 @@ globalThis.fetch = async (url, opt = {}) => {
   return { ok: false, status: 500, json: async () => ({ detail: "nope" }) };
 };
 const fn = new Function("$", "esc", "S", "chat", "partOf", "stlCache", "Auth", "BASE", "blobDownload", "viewerShow", "setTimeout", "clearTimeout",
-  block + "\nreturn { isCodegen, codegenRef, codegenStl, codegenMount, codegenDownload, codegenChips, codegenSpecsHtml, codegenFilesHtml };");
+  block + "\nreturn { isCodegen, codegenRef, codegenStl, codegenMount, codegenDownload, codegenChips, codegenFilesHtml };");
 const timers = [];
 const api = fn($, esc, S, chat, partOf, stlCache, Auth, BASE, blobDownload, viewerShow, (f) => { timers.push(f); return timers.length; }, () => { timers.length = 0; });
 
 const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok  :", m); };
 ok(api.isCodegen(part) && !api.isCodegen({ partType: "flat_plate", spec: {} }), "isCodegen only for code parts");
 ok(api.codegenChips(part).includes("written as code") && api.codegenChips(part).includes("40 x 30 x 20 mm"), "card chips show size");
-ok(api.codegenSpecsHtml(part).includes("set a material to get mass") && api.codegenSpecsHtml(part).includes("cgSliders"), "specs html has facts and slider box");
+const viewCtx = { esc, versions: [], currentId: "", hasRequirements: false };
+for (const [name, html] of [["guided", Modes.guidedHtml(part, viewCtx)], ["professional", Modes.professionalHtml(part, viewCtx)]])
+  ok(html.includes("set a material to get mass") && html.split('id="cgSliders"').length === 2 && html.includes("40 x 30 x 20 mm"), `${name} specs html has facts, the size and exactly one slider box`);
 ok(api.codegenFilesHtml().includes('data-cg-dl="package"') && !api.codegenFilesHtml().includes("Generate"), "files html offers STEP/STL/ZIP with no Generate");
 mk("cgSliders");
 const buf1 = await api.codegenStl(part), buf2 = await api.codegenStl(part);
@@ -45,8 +48,11 @@ ok(dom.cgSliders.innerHTML.includes('data-cg-p="width"') && dom.cgSliders.innerH
 ok(calls.fetch.filter((c) => c[1].endsWith("/rebuild")).length === 1, "mounting sliders reused the same rebuild");
 // a slider moves
 mk("cgo_width");
+const liveCells = [{ dataset: { cgVal: "width" }, textContent: "40" }, { dataset: { cgVal: "holes" }, textContent: "4" }];   // the Professional values table
+mk("panel").querySelectorAll = (sel) => (sel === "[data-cg-val]" ? liveCells : []);
 listeners.input({ target: { closest: () => ({ dataset: { cgP: "width", int: "0", unit: "mm" }, value: "55" }) } });
 ok(part.cgValues.width === 55 && dom.cgo_width.textContent === "55 mm", "slider updates the part values and its label");
+ok(liveCells[0].textContent === "55" && liveCells[1].textContent === "4", "the Professional values table follows the slider, and only that row");
 ok(stlCache.get("p1:") === "stale" && timers.length === 1, "viewer refresh is debounced");
 timers[0]();
 ok(!stlCache.has("p1:") && calls.viewer === 1, "after the pause the stale cache is dropped and the viewer reloads");

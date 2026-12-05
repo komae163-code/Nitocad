@@ -35,6 +35,9 @@ CATEGORIES = [
 _CATEGORY_LABEL = dict(CATEGORIES)
 
 
+_NEEDS_AI = {"key-25", "flange-nps2", "bearing-6205", "nut-m8", "enclosure-rpi4b", "enclosure-uno", "veh-light-airplane"}
+
+
 @dataclass(frozen=True)
 class Template:
     id: str
@@ -44,6 +47,11 @@ class Template:
     tags: tuple[str, ...]
     hint: str
     spec: dict[str, Any]
+
+    @property
+    def needs_ai(self) -> bool:
+        """True when the free Engine plan cannot edit this template, so the follow-up needs an AI model."""
+        return self.id in _NEEDS_AI
 
     @property
     def parts(self) -> int:
@@ -80,7 +88,7 @@ TEMPLATES: tuple[Template, ...] = (
     _T("screw-m8", "M8 socket cap screw", "fasteners", "ISO 4762, 30 mm long.", ("Standard size", "Metric"),
        "Try: make it 40 mm long", _part("socket_cap_screw", {"size": "M8", "length_mm": 30})),
     _T("bolt-m8", "M8 hex bolt", "fasteners", "ISO 4017, 40 mm long.", ("Standard size", "Metric"),
-       "Try: use M10", _part("hex_bolt", {"size": "M8", "length_mm": 40})),
+       "Try: make it 60 mm long", _part("hex_bolt", {"size": "M8", "length_mm": 40})),
     _T("nut-m8", "M8 hex nut", "fasteners", "ISO 4032, to the standard's dimensions.", ("Standard size", "Metric"),
        "Try: use M12", _part("hex_nut", {"size": "M8"})),
     _T("standoff-m3", "Hex standoff for M3", "fasteners", "6 mm across the flats, 10 mm long, with a 3.2 mm hole.", ("Electronics",),
@@ -103,7 +111,7 @@ TEMPLATES: tuple[Template, ...] = (
        "Try: make it 150 mm long", _part("flat_plate", {"length_mm": 100, "width_mm": 80, "thickness_mm": 5, "hole_diameter_mm": 3.2,
                                                         "corner_fillet_mm": 3, "hole_count_x": 4, "hole_count_y": 3}, "6061")),
     _T("motor-mount", "Motor mount", "brackets", "A plate for a 50 mm motor, with four mounting holes.", ("Mounting",),
-       "Try: make it for a 60 mm motor", _part("motor_mount", {"thickness_mm": 3, "hole_diameter_mm": 3.2, "fillet_radius_mm": 1.0,
+       "Try: make it 4 mm thick", _part("motor_mount", {"thickness_mm": 3, "hole_diameter_mm": 3.2, "fillet_radius_mm": 1.0,
                                                                "motor_size_mm": 50}, "6061")),
     # ---- gears and drives
     _T("gear-20", "Spur gear, 20 teeth", "drive", "Module 2, 10 mm thick, 5 mm bore.", ("Gear",),
@@ -114,12 +122,12 @@ TEMPLATES: tuple[Template, ...] = (
     _T("sprocket-18", "Chain sprocket, 18 teeth", "drive", "12.7 mm pitch, 8 mm thick, 8 mm bore.", ("Sprocket",),
        "Try: use 24 teeth", _part("sprocket", {"teeth": 18, "chain_pitch_mm": 12.7, "thickness_mm": 8, "bore_diameter_mm": 8})),
     _T("shaft-10", "Shaft", "drive", "10 mm diameter, 100 mm long, with a 1 mm chamfer.", ("Shaft",),
-       "Try: add a keyway", _part("shaft", {"diameter_mm": 10, "length_mm": 100, "chamfer_mm": 1}, "C45 steel")),
+       "Try: make it 150 mm long", _part("shaft", {"diameter_mm": 10, "length_mm": 100, "chamfer_mm": 1}, "C45 steel")),
     # ---- enclosures and tubes
     _T("box-100", "Box", "enclosures", "100 x 80 x 50 mm with 3 mm walls.", ("Enclosure",),
-       "Try: add a vent slot", _part("simple_box", {"length_mm": 100, "width_mm": 80, "height_mm": 50, "wall_thickness_mm": 3}, "ABS")),
+       "Try: make it 120 mm long", _part("simple_box", {"length_mm": 100, "width_mm": 80, "height_mm": 50, "wall_thickness_mm": 3}, "ABS")),
     _T("tube-20", "Round tube", "enclosures", "20 mm outside, 2 mm wall, 100 mm long.", ("Tube",),
-       "Try: make it square", _part("tube", {"outer_diameter_mm": 20, "wall_thickness_mm": 2, "length_mm": 100}, "6061")),
+       "Try: make the outer diameter 30 mm", _part("tube", {"outer_diameter_mm": 20, "wall_thickness_mm": 2, "length_mm": 100}, "6061")),
     # ---- electronics enclosures (the enclosure pack)
     _T("enclosure-rpi4b", "Raspberry Pi 4 B case", "enclosures", "Printable case and lid sized to a Raspberry Pi 4 B, with port cutouts, standoffs and four lid screws.",
        ("Electronics",), "Try: add vents on the lid", _part("enclosure", {"board": "rpi4b", "lid_style": "screw"})),
@@ -135,12 +143,12 @@ TEMPLATES: tuple[Template, ...] = (
            _on("shaft", "shaft", {"diameter_mm": 8, "length_mm": 40}),
            _on("bearing", "bearing", {"inner_diameter_mm": _BORE_8, "outer_diameter_mm": 22, "width_mm": 7}, z=15)])),
     _T("asm-pulley-shaft", "Pulley on a shaft", "assemblies", "A 40 mm pulley fitted on an 8 mm shaft.", ("2 parts",),
-       "Try: make the pulley 50 mm", _assembly([
+       "Try: make the pulley diameter 50 mm", _assembly([
            _on("shaft", "shaft", {"diameter_mm": 8, "length_mm": 50}),
            _on("pulley", "pulley", {"outer_diameter_mm": 40, "belt_width_mm": 10, "bore_diameter_mm": _BORE_8,
                                     "thickness_mm": 15, "groove_depth_mm": 3}, z=15)])),
     _T("asm-shaft-bearings", "Shaft between two bearings", "assemblies", "A 60 mm shaft with a bearing near each end.", ("3 parts",),
-       "Try: move the bearings closer", _assembly([
+       "Try: make the shaft length 200 mm", _assembly([
            _on("shaft", "shaft", {"diameter_mm": 8, "length_mm": 60}),
            _on("bearing_left", "bearing", {"inner_diameter_mm": _BORE_8, "outer_diameter_mm": 22, "width_mm": 7}, z=5),
            _on("bearing_right", "bearing", {"inner_diameter_mm": _BORE_8, "outer_diameter_mm": 22, "width_mm": 7}, z=48)])),
@@ -173,8 +181,43 @@ def listing() -> dict[str, Any]:
 def reply_for(template: Template) -> str:
     """The assistant's message when a template is started."""
     what = (f"{template.title}, an assembly of {template.parts} parts" if template.parts > 1 else template.title)
-    return (f"Started from the template: {what}. This is a free preview, built with no AI. "
-            f"{template.hint}, or press Generate when it looks right.")
+    step = template.hint.replace("Try:", "").strip()
+    if template.needs_ai:
+        return (f"Started from the template: {what}. This is a free preview, built with no AI. Changing it needs an AI model, "
+                f"because the Engine cannot edit it. Pick an AI model and say what you want, for example {step}, "
+                f"or press Generate.")
+    return (f"Started from the template: {what}. This is a free preview, built with no AI. Try {step}, "
+            f"or say what you want in your own words, then press Generate.")
+
+
+_TEMPLATE_PREFIX = "Start from the template:"
+
+
+def earlier_request(messages: list[dict[str, Any]]) -> str | None:
+    """What the person asked for before they pressed a template: their latest real request, cut to 140 characters.
+    Template presses and short replies like "ok" or "just build it" do not count. None when there is nothing."""
+    for message in reversed(messages or []):
+        if message.get("role") != "user":
+            continue
+        text = " ".join(str(message.get("content") or "").split())
+        if text.startswith(_TEMPLATE_PREFIX) or len(text) < 20:
+            continue
+        return text[:140]
+    return None
+
+
+def next_steps(template: Template, earlier: str | None = None) -> list[dict[str, Any]]:
+    """Tappable next steps after a template starts, in the shape the studio's chips read: options[i] is the label,
+    say[i] the exact message it sends, needs_ai[i] hides it when only the free Engine plan is available."""
+    step = template.hint.replace("Try:", "").strip()
+    options = [step[:1].upper() + step[1:]]
+    say = [step[:1].lower() + step[1:]]
+    needs_ai = [template.needs_ai]
+    if earlier:
+        options.insert(0, "Change it to match what I asked before")
+        say.insert(0, f"Change this to match what I asked for: {earlier}")
+        needs_ai.insert(0, True)
+    return [{"question": "What next?", "options": options, "say": say, "needs_ai": needs_ai}]
 
 
 def _vehicle_templates() -> tuple[Template, ...]:
@@ -193,7 +236,15 @@ def _vehicle_templates() -> tuple[Template, ...]:
             ("bicycle", "veh-bicycle", "Bicycle", "A road-bike layout: frame tubes, two wheels, cranks and chainring, bars and saddle.",
              ("Vehicle", "Concept layout"), "Try: make the wheel diameter 700 mm"),
             ("two_axle_cart", "veh-two-axle-cart", "Two-axle cart", "A bare two-wheel axle set: an axle and two wheels, the smallest vehicle layout.",
-             ("Vehicle", "Concept layout"), "Try: make the wheel diameter 300 mm"),
+             ("Vehicle", "Concept layout"), "Try: make the wheel diameter 60 mm"),
+            ("car", "veh-car", "Car", "A small car: body, chassis, four wheels, seats, steering and a drivetrain.",
+             ("Vehicle", "Concept layout"), "Try: make the wheelbase 2800 mm"),
+            ("light_airplane", "veh-light-airplane", "Light airplane", "A light single-engine airplane: fuselage, wings, tail, engine and landing gear.",
+             ("Vehicle", "Concept layout"), "Try: make the wingspan 9 m"),
+            ("wheelie_bin", "veh-wheelie-bin", "Wheelie bin", "A two-wheel waste bin: body, lid, axle and wheels.",
+             ("Vehicle", "Concept layout"), "Try: make the wheel diameter 250 mm"),
+            ("mini_engine_inline_four", "veh-engine-inline-four", "Inline-four engine", "A small inline four-cylinder engine with its crank, pistons and block.",
+             ("Vehicle", "Internals"), "Try: make the bore 60 mm"),
             ("rc_helicopter", "veh-rc-helicopter", "RC helicopter", "An electric RC helicopter with its internals: motor, gears, rotor head, tail and skids.",
              ("Vehicle", "Internals", "Concept layout"), "Try: make the rotor span 500 mm"),
         )

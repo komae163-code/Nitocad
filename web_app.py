@@ -1,6 +1,7 @@
 """
 Enhanced web interface with 3D preview.
 """
+import asyncio
 import hashlib
 import hmac
 import json
@@ -25,11 +26,15 @@ from a2mcp.server import mcp_app, mcp_app_gated
 from a2mcp_botchain.server import mcp_app as mcp_app_botchain
 import botchain_pay
 import admin_stats
+import build_jobs
 import chat_api
+import codegen_api
+import codegen_store
 import vehicle_api
 import civil_api
 import fea_api
 import shipping_api
+import automation_api
 import file_api
 import pcb_api
 import chat_store
@@ -55,6 +60,11 @@ async def lifespan(app: FastAPI):
     db.init_db()
     chat_store.configure(db.get_conn)
     chat_store.init_tables()
+    build_jobs.configure(db.get_conn)
+    build_jobs.init_tables()
+    codegen_store.configure(db.get_conn)
+    codegen_store.init_tables()
+    chat_router.resume_jobs(asyncio.get_running_loop())
     logger.info(
         "starting nitocad api",
         extra={"environment": settings.ENVIRONMENT, "r2_configured": settings.r2_configured},
@@ -71,9 +81,17 @@ async def lifespan(app: FastAPI):
     # Two mounted fastmcp apps now (/mcp for OKX/X Layer, /mcp-bot for BOT
     # Chain) - both lifespans need to be active for the app's lifetime, so
     # they're nested rather than picking one.
-    async with mcp_app.lifespan(app):
-        async with mcp_app_botchain.lifespan(app):
-            yield
+    # Automation engine: resumes any run that was in progress when the server last stopped. See automation_api.py.
+    _automation = globals().get("automation_router")
+    if _automation is not None:
+        _automation.engine.start()
+    try:
+        async with mcp_app.lifespan(app):
+            async with mcp_app_botchain.lifespan(app):
+                yield
+    finally:
+        if _automation is not None:
+            _automation.engine.stop()
     logger.info("shutting down nitocad api")
 
 
@@ -2767,8 +2785,11 @@ async def readyz():
 
 
 # CAD Studio chats: server-stored conversations. See chat_api.py.
-app.include_router(chat_api.build_router(generator=generator, limiter=limiter))
+chat_router = chat_api.build_router(generator=generator, limiter=limiter)
+app.include_router(chat_router)
 # Vehicle parts: summary, exploded view, package. See vehicle_api.py.
+# Code-first parts: generate, revise, rebuild, export. See codegen_api.py.
+app.include_router(codegen_api.build_router(limiter=limiter))
 app.include_router(vehicle_api.build_router(limiter=limiter))
 # Civil calculations (terrain, earthworks, hydraulics, walls). See civil_api.py.
 app.include_router(civil_api.build_router(limiter=limiter))
@@ -2776,6 +2797,9 @@ app.include_router(civil_api.build_router(limiter=limiter))
 app.include_router(fea_api.build_router(limiter=limiter))
 # Shipping-crate study: crate pre-design, gauge verdicts and cost per orientation. See shipping_api.py.
 app.include_router(shipping_api.build_router(limiter=limiter))
+# Automation runs: durable workflows (dependency order, retries, approvals, PASS/FAIL/UNKNOWN evidence). See automation_api.py.
+automation_router = automation_api.build_router(limiter=limiter, generator=generator)
+app.include_router(automation_router)
 # Owner-only usage metrics (signups, generations). Off until ADMIN_TOKEN is set. See admin_stats.py.
 app.include_router(admin_stats.build_router(limiter=limiter))
 # File upload and analysis for CAD Studio (STEP/IGES/BREP, PDF, images). See file_api.py.

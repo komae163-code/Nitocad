@@ -12,7 +12,7 @@ Signed-in accounts only, rate limited, no credit charged. The study itself is mi
 A STEP, IGES or BREP file is converted by the existing sandboxed worker (file_import.process_cad). Units: sizes in millimetres unless
 `unit` says otherwise ("auto" infers mm, m or inches and always says what it decided); mass in kilograms; money in the grid's currency.
 """
-from __future__ import annotations
+# (no `from __future__ import annotations`: slowapi's wrapper breaks FastAPI's annotation lookup for `wallet`)
 
 import base64
 import binascii

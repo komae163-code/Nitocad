@@ -99,6 +99,15 @@ def terminate_process_group(child: subprocess.Popen) -> None:
 
 # ------------------------------------------------------------------ loads
 
+# CalculiX 2.21 rejects valid tetrahedra with "nonpositive jacobian determinant" when a deck is written in metres and the
+# element volume is small (found with the real solver: 138 of 3570 elements of a 1 m beam at 25 mm; the same mesh in mm
+# runs clean). So the deck is mm / N / MPa / tonne-per-mm3, and results are converted back to SI here.
+M_TO_MM = 1000.0
+PA_TO_MPA = 1.0e-6
+MPA_TO_PA = 1.0e6
+KG_M3_TO_T_MM3 = 1.0e-12
+
+
 def nodal_loads(mesh: MeshData, forces: Sequence[Vec3]) -> dict[int, Vec3]:
     """Total force per node from all load regions (a node shared by two regions gets the sum)."""
     if len(forces) != len(mesh.load_weights):
@@ -144,21 +153,21 @@ def write_deck(mesh: MeshData, material: MaterialSI, forces: Sequence[Vec3], *,
     if inactive and mesh.order != 1:
         raise FEAInputError("Void elements (topology optimization) are only supported with first-order elements.")
     elem_type = "C3D4" if mesh.order == 1 else "C3D10"
-    lines = ["*HEADING", f"NitoCAD CalculiX linear static analysis ({elem_type})", "*NODE"]
-    lines.extend(f"{n},{p[0]:.15g},{p[1]:.15g},{p[2]:.15g}" for n, p in mesh.nodes.items())
+    lines = ["*HEADING", f"NitoCAD CalculiX linear static analysis ({elem_type}), units mm N MPa t/mm3", "*NODE"]
+    lines.extend(f"{n},{p[0] * M_TO_MM:.15g},{p[1] * M_TO_MM:.15g},{p[2] * M_TO_MM:.15g}" for n, p in mesh.nodes.items())
     lines.append(f"*ELEMENT,TYPE={elem_type},ELSET=ALL_ELEMENTS")
     source = mesh.tetrahedra if mesh.order == 1 else mesh.tet10
     lines.extend(f"{e}," + ",".join(str(n) for n in conn) for e, conn in source.items())
     lines.extend(_chunked("*NSET,NSET=ALL_NODES", mesh.nodes))
     lines.extend(_chunked("*NSET,NSET=SUPPORT", mesh.support_nodes))
     lines.extend(_chunked("*ELSET,ELSET=ACTIVE_ELEMENTS", active))
-    lines.extend(["*MATERIAL,NAME=SOLID", "*ELASTIC", f"{material.elastic_modulus_pa:.15g},{material.poisson_ratio:.15g}",
-                  "*DENSITY", f"{material.density_kg_m3:.15g}", "*SOLID SECTION,ELSET=ACTIVE_ELEMENTS,MATERIAL=SOLID"])
+    lines.extend(["*MATERIAL,NAME=SOLID", "*ELASTIC", f"{material.elastic_modulus_pa * PA_TO_MPA:.15g},{material.poisson_ratio:.15g}",
+                  "*DENSITY", f"{material.density_kg_m3 * KG_M3_TO_T_MM3:.15g}", "*SOLID SECTION,ELSET=ACTIVE_ELEMENTS,MATERIAL=SOLID"])
     if inactive:
         lines.extend(_chunked("*ELSET,ELSET=INACTIVE_ELEMENTS", inactive))
         lines.extend(["*MATERIAL,NAME=VOID", "*ELASTIC",
-                      f"{material.elastic_modulus_pa * void_stiffness_ratio:.15g},{material.poisson_ratio:.15g}",
-                      "*DENSITY", f"{material.density_kg_m3 * void_stiffness_ratio:.15g}",
+                      f"{material.elastic_modulus_pa * PA_TO_MPA * void_stiffness_ratio:.15g},{material.poisson_ratio:.15g}",
+                      "*DENSITY", f"{material.density_kg_m3 * KG_M3_TO_T_MM3 * void_stiffness_ratio:.15g}",
                       "*SOLID SECTION,ELSET=INACTIVE_ELEMENTS,MATERIAL=VOID"])
     lines.extend(["*BOUNDARY", "SUPPORT,1,3,0", "*STEP", "*STATIC", "1.,1.", "*CLOAD"])
     wrote = False
@@ -218,11 +227,11 @@ def parse_frd(text: str, expected_nodes: set[int]) -> tuple[dict[int, Vec3], dic
         if state == "displacement":
             if node in displacements:
                 raise SolverFailure("SOLVER_OUTPUT_MALFORMED", "CalculiX FRD displacement records are duplicated.")
-            displacements[node] = (values[1], values[2], values[3])
+            displacements[node] = (values[1] / M_TO_MM, values[2] / M_TO_MM, values[3] / M_TO_MM)   # mm -> m
         else:
             if node in stresses or len(values) < 7:
                 raise SolverFailure("SOLVER_OUTPUT_MALFORMED", "CalculiX FRD stress records are duplicate or truncated.")
-            stresses[node] = von_mises(values[1:7])
+            stresses[node] = von_mises(values[1:7]) * MPA_TO_PA   # MPa -> Pa
     if set(displacements) != expected_nodes or set(stresses) != expected_nodes:
         raise SolverFailure("SOLVER_OUTPUT_INCOMPLETE", "CalculiX FRD lacks complete displacement or stress results.")
     return displacements, stresses

@@ -46,6 +46,9 @@ export const NAV = [
 
 /* ---------------------------------------------------------------- small helpers */
 
+/* the app's esc() leaves quotes alone (fine in text), so anything placed inside an attribute also gets its quotes escaped */
+const attr = (esc, v) => esc(v).replace(/"/g, "&quot;");
+
 export function greeting(date) {
   const h = date.getHours();
   return h < 5 ? "Hello" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
@@ -140,17 +143,17 @@ export function homeHtml(data) {
 
   const tiers = (data.tiers || []).length ?
     `<div class="home-tiers" role="radiogroup" aria-label="AI for this design"><span class="home-tiers-lbl">AI</span>${data.tiers.map((t) =>
-      `<button type="button" role="radio" aria-checked="${!!t.on}" class="chip${t.on ? " on" : ""}${t.usable ? "" : " off"}" data-home-tier="${esc(t.id)}"${t.usable ? "" : ' aria-disabled="true"'}>${esc(t.label)}${t.meta ? `<small> ${esc(t.meta)}</small>` : ""}</button>`).join("")}</div>` : "";
+      `<button type="button" role="radio" aria-checked="${!!t.on}" class="chip${t.on ? " on" : ""}${t.usable ? "" : " off"}" data-home-tier="${attr(esc, t.id)}"${t.usable ? "" : ' aria-disabled="true"'}>${esc(t.label)}${t.meta ? `<small> ${esc(t.meta)}</small>` : ""}</button>`).join("")}</div>` : "";
 
   const hint = ob.level && LEVEL_HINT[ob.level] ? `<p class="home-hint">${esc(LEVEL_HINT[ob.level])}</p>` : "";
 
   const cards = examples.map(([t, p, shape, cat]) =>
-    `<button type="button" class="home-ex" data-say="${esc(p)}"><span class="home-thumb" aria-hidden="true">${data.thumb(shape)}</span><b>${esc(t)}</b><small>${esc(cat)}</small></button>`).join("");
+    `<button type="button" class="home-ex" data-say="${attr(esc, p)}"><span class="home-thumb" aria-hidden="true">${data.thumb(shape)}</span><b>${esc(t)}</b><small>${esc(cat)}</small></button>`).join("");
 
-  const fields = FIELDS.map((f) => `<button type="button" class="chip${ob.field === f.id ? " on" : ""}" data-home-seed="${esc(f.seed)}">${esc(f.label)}</button>`).join("");
+  const fields = FIELDS.map((f) => `<button type="button" class="chip${ob.field === f.id ? " on" : ""}" data-home-seed="${attr(esc, f.seed)}">${esc(f.label)}</button>`).join("");
 
   const list = recent.length ?
-    recent.map((r) => `<button type="button" class="home-recent" data-home-open="${esc(r.id)}"><span class="home-thumb sm" aria-hidden="true">${data.thumb(r.shape)}</span><span class="home-recent-t"><b>${esc(r.title)}</b><small>${esc(r.kind)} &middot; ${esc(r.when)}</small></span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join("") :
+    recent.map((r) => `<button type="button" class="home-recent" data-home-open="${attr(esc, r.id)}"><span class="home-thumb sm" aria-hidden="true">${data.thumb(r.shape)}</span><span class="home-recent-t"><b>${esc(r.title)}</b><small>${esc(r.kind)} &middot; ${esc(r.when)}</small></span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join("") :
     `<p class="home-empty">Your designs will show up here. Start one above.</p>`;
 
   const nav = `<nav class="home-nav" aria-label="Workspace">${NAV.map((n) => `<button type="button" class="${n.id === "home" ? "on" : ""}" data-home-nav="${n.id}"${n.id === "home" ? ' aria-current="page"' : ""}>${icon(n.id)}<span>${esc(n.label)}</span></button>`).join("")}</nav>`;

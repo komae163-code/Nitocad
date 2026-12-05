@@ -78,17 +78,21 @@ The result says so in `scope` and `warnings`.
 
 ## What has and has not been verified
 
-Verified here (35 tests): deck writing for both element types, FRD/DAT parsing and its rejection of bad output, equilibrium check,
-the gmsh-to-CalculiX tet10 node order, consistent load weights, region selectors, strain energy against a closed form, inverted-element
-repair for both element types, timeout and cancel, the full static and topology pipelines, the job registry, and cantilever
-deflection against beam theory (second-order within 6 %). The solver used in those tests is a small independent stand-in
-(`tests/fea_reference_ccx.py`), **not CalculiX**.
+Unit tests (a small independent stand-in solver, `tests/fea_reference_ccx.py`, not CalculiX): deck writing for both element types, FRD/DAT parsing and its
+rejection of bad output, equilibrium check, the gmsh-to-CalculiX tet10 node order, consistent load weights, region selectors, strain energy against a closed
+form, inverted-element repair, timeout and cancel, the static and topology pipelines, the job registry, and the HTTP layer (24 of 25 route tests with real
+FastAPI and pydantic).
 
-**Not verified yet, needs one run on a machine with the tools:** meshing a real STEP file with gmsh (`preprocess_step`), a real `ccx` run
-(whether CalculiX accepts the decks and writes the FRD/DAT layout the parsers expect, for C3D10 in particular), and the FastAPI layer
-(`tests/test_fea_api.py` is written for your `client` fixtures but was not run: FastAPI is not installed in the build environment).
-`tests/test_fea.py::test_real_tools_cantilever` runs a 1 m steel cantilever through the real tools and compares it with beam theory;
-run it first after deploying.
+With the real tools (gmsh 4.15.2, CalculiX 2.21), `tests/test_fea_real_tools.py` and `scripts/verify_real_tools.py`: a 1 m steel cantilever with second-order
+elements gives 0.1910 mm and 6.02 MPa against 0.1905 mm and 6.00 MPa from beam theory, at three element sizes, in the main thread, in a worker thread, and
+through `POST /fea/static` as a polled job. A real topology run removes material. The UI flow (upload, run, stress view) was also run in headless Chrome.
+
+Two things only the real tools showed, both fixed and covered by tests that fail without the fix:
+* The deck must be in mm, N and MPa. In metres CalculiX 2.21 reports "nonpositive jacobian" on valid small tetrahedra. Results are converted back to SI.
+* `gmsh.initialize()` must be called with `interruptible=False`, because it otherwise fails off the main thread, where the routes and job pool run it.
+
+Not verified: a mesh-convergence study (none is built), very large meshes (a 1 m bar at 10 mm hits the result-size guard, which is intended), and other
+CalculiX or gmsh versions than the two above.
 
 ## Not built yet
 

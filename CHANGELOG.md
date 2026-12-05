@@ -1,3 +1,22 @@
+## Guided and Professional modes for assemblies and code-generated parts
+
+- Both modes now cover assemblies and code-generated parts (they used to keep their old fixed panels). `modes.js` picks the view from the kind of part; ordinary parts are unchanged.
+- Assembly, Guided: how many parts, overall size and weight (says so when some parts have no weight), overlaps and floating parts in plain words, a short parts list with a fold for the rest, the parts-list CSV, and chips that match the real problems. Professional: exact overlap volumes, centre of mass, per-part table, grouped-list fallback for older saves, counts summary.
+- Code-generated part: both views keep the free sliders (`#cgSliders`). Guided explains them; Professional lists the model id and the values, which follow the sliders as they move.
+- `studio.js`: assemblies and code parts go through the mode views; `assemblyHtml` and `codegenSpecsHtml` are removed. `tests/js/studio_panels.test.mjs` and `tests/studio_codegen_part_check.mjs` now test the mode views instead.
+- Dark mode: text that used `--orange` (a near-black fill) was unreadable on dark cards: the Guided size values, the "viewing" label and the new links. They use `--orange-deep` now, and the green "Available" label meets contrast in light mode.
+- Sizes in the Professional assembly view print without trailing zeros (`44 x 44 x 60 mm`), like ordinary parts.
+
+## Automation runs, and the merge with the pack
+
+- New Automation tool in the Workspace and `/automation/*` routes: durable multi-step workflows. Steps start when what they need is done, independent steps run together, a run resumes after a restart, failures stay failures, and approval gates wait for the person who started the run.
+- A finished run is not a validated one. Validation comes only from requirements tested against measured values (PASS / FAIL / UNKNOWN, with the method and the measured value kept). First workflow: `assembly_review_v1`, on the real assembly analysis.
+- Change something and run the next revision: only the tasks the change reaches run again; the rest keep their results and evidence; approvals are asked for again; a preview says what will re-run and whether it spends credits.
+- New steps: stress analysis (`FEA_STATIC`) and a file check for the generated model and drawings (`FILE_CHECK`), a `formats` option on generation (STEP, PDF, DXF), and a `part_study_v1` workflow that ties them together. Heavy steps run one at a time.
+- Planner: describe a goal and get a *proposed* workflow, checked against what the server really has (no invented steps, no secrets, always ends at your approval; limits it was not given are questions, not guesses). Suggested fixes for failed requirements within limits you declare, applied as the next revision, with an optional bounded automatic loop that never spends credits and never signs off for you.\n- New steps: topology optimisation (`TOPOLOGY_OPT`) and a delivery package of drawings, BOM and parameters (`ASSEMBLY_PACKAGE`) with a zip download.
+- Dark mode: the Automation and Stress analysis pages now have readable cards and notices (they had white cards with light text).
+- Merged from the pack: CalculiX deck in mm (fixes "nonpositive jacobian"), gmsh in worker threads, Guided / Professional modes, phone-width fix for the stress view. See CHANGES_merge_automation.md.
+
 ## Live chat viewer axes and Up toggle
 
 - The small live viewer in chat now has the X, Y, Z axes and the corner gizmo, with an Axes button on the card. Older version snapshots stay clean.

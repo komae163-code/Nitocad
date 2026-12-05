@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta name="robots" content="noindex, follow">
+<script>(function(){var e=/[?&]embed=1/.test(location.search);if(e)document.documentElement.classList.add("embed");else if(top===self){var n=location.pathname.split("/").pop().replace(".html","");location.replace("studio.html#tool="+n);}})();</script>
+<style>html.embed header,html.embed footer,html.embed .topnav,html.embed nav.wrap{display:none!important}html.embed body{padding-top:0!important}
+  .pill{display:inline-block;padding:3px 12px;border-radius:999px;font:600 .8rem 'IBM Plex Sans',sans-serif;border:1px solid var(--line);background:var(--fog);color:var(--ink-soft);}
+  .pill.pass{background:#e6f4ec;border-color:#b7dcc7;color:var(--ok);} .pill.fail{background:#fdecea;border-color:#f5c2bd;color:var(--bad);} .pill.run{background:#e8f0fb;border-color:#bcd0f0;color:#1f4f9c;}
+  .bar{height:10px;border-radius:6px;background:var(--fog);border:1px solid var(--line);overflow:hidden;margin:8px 0 4px;} .bar i{display:block;height:100%;width:0;background:#1f7a4d;transition:width .3s;}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;} @media(max-width:800px){.two{grid-template-columns:1fr;}}
+  .taskrow,.runrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 4px;font:400 .95rem 'IBM Plex Sans',sans-serif;color:var(--ink);cursor:pointer;flex-wrap:wrap;}
+  .taskstate{margin-left:auto;font-weight:600;font-size:.85rem;color:var(--ink-soft);}
+  .dot{width:12px;height:12px;border-radius:50%;background:#bbb;flex:none;} .dot.s-completed{background:#1f7a4d;} .dot.s-running{background:#1f4f9c;} .dot.s-failed{background:var(--bad);} .dot.s-waiting_approval{background:#d98a00;} .dot.s-blocked{background:#8a4b00;} .dot.s-cancelled{background:#888;}
+  .taskdetail{padding:6px 4px 12px 22px;} .taskdetail pre{font-size:.78rem;background:var(--fog);border-radius:8px;padding:10px;margin:6px 0 0;white-space:pre-wrap;word-break:break-word;}
+  .banner b+span{margin-left:4px;} .check b{min-width:6.2em;} #monitor{display:none;} .linkbtn{background:none;border:0;padding:0;font:inherit;color:#1f4f9c;text-decoration:underline;cursor:pointer;} .err,.warn{margin:8px 0;}
+
+  /* NitoCAD dark mode (theme.js forces it site-wide): surfaces that were hardcoded light */
+  html[data-theme="dark"] .card{background:var(--surface);}
+  html[data-theme="dark"] .banner,html[data-theme="dark"] .warn{background:#2A2312;border-color:#5C4C1E;color:#E6CF8A;}
+  html[data-theme="dark"] .err{background:#3A1512;border-color:#6B2A24;color:#FFB4A9;}
+  html[data-theme="dark"] .pill{background:var(--fog);border-color:var(--line);color:var(--ink-soft);}
+  html[data-theme="dark"] .pill.pass{background:rgba(63,214,168,.12);border-color:rgba(63,214,168,.35);color:#5FE0B8;}
+  html[data-theme="dark"] .pill.fail{background:rgba(240,100,85,.14);border-color:rgba(240,100,85,.4);color:#FF9A8C;}
+  html[data-theme="dark"] .pill.run{background:rgba(90,140,230,.14);border-color:rgba(90,140,230,.4);color:#9DBDF5;}
+  html[data-theme="dark"] .linkbtn{color:#9DBDF5;}
+  html[data-theme="dark"] .check b.pass{color:#5FE0B8;} html[data-theme="dark"] .check b.fail{color:#FF9A8C;}
+  html[data-theme="dark"] .dot.s-completed{background:#3FD6A8;}
+</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Automation | NitoCAD</title>
+<meta name="description" content="Run multi-step engineering workflows that keep going, check themselves against your requirements, and wait for your approval.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1C1C1E;--ink-soft:#5E5E63;--orange:#1C1C1E;--dot:#E8601C;--orange-deep:#0E0E10;--paper:#FAFAF8;--fog:#F0F0EE;--line:#E3E3E0;--ok:#13794f;--bad:#b3261e;--radius:12px;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;}
+  a{color:var(--orange-deep);}
+  h1,h2,h3{font-family:'Fraunces',serif;font-weight:700;margin:0;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px;}
+  header{border-bottom:1px solid var(--line);}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;}
+  .logo{font-family:'Fraunces',serif;font-style:italic;font-size:1.4rem;text-decoration:none;color:var(--ink);}
+  .logo span{color:var(--dot);}
+  nav a{margin-left:18px;text-decoration:none;color:var(--ink-soft);font-size:.92rem;font-weight:500;}
+  main{padding:28px 0 72px;}
+  h1{font-size:2.1rem;margin-bottom:6px;}
+  .lead{color:var(--ink-soft);font-weight:600;max-width:70ch;margin:0 0 18px;}
+  .banner{background:#fff6e5;border:1px solid #f0d9a8;border-radius:var(--radius);padding:12px 16px;font-size:.9rem;margin-bottom:18px;}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;border-bottom:1px solid var(--line);}
+  .tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:600 .95rem 'IBM Plex Sans',sans-serif;color:var(--ink-soft);cursor:pointer;}
+  .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--orange);}
+  .panel{display:none;} .panel.on{display:block;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px;}
+  .card h3{font-size:1.15rem;margin-bottom:10px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;}
+  label{display:flex;flex-direction:column;font-size:.82rem;font-weight:600;color:var(--ink-soft);gap:4px;}
+  input,select,textarea{font:400 .95rem 'IBM Plex Sans',sans-serif;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);background:#fff;width:100%;}
+  textarea{font-family:'IBM Plex Mono',monospace;font-size:.82rem;min-height:130px;resize:vertical;}
+  .btn{display:inline-flex;align-items:center;padding:10px 18px;border-radius:999px;border:1.5px solid var(--orange);background:var(--orange);color:#fff;font:600 .9rem 'IBM Plex Sans',sans-serif;cursor:pointer;}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--ink);}
+  .btn:disabled{opacity:.5;cursor:wait;}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center;}
+  .out{margin-top:14px;}
+  table{border-collapse:collapse;width:100%;font-size:.85rem;}
+  th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap;}
+  th:first-child,td:first-child{text-align:left;}
+  th{color:var(--ink-soft);font-weight:600;}
+  .scroll{overflow-x:auto;max-height:340px;overflow-y:auto;}
+  .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 18px;}
+  .kv div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;font-size:.9rem;gap:10px;}
+  .kv b{font-family:'IBM Plex Mono',monospace;font-weight:500;}
+  .pass{color:var(--ok);font-weight:700;} .fail{color:var(--bad);font-weight:700;} .info{color:var(--ink-soft);font-weight:700;}
+  .err{background:#fdecea;border:1px solid #f5c2bd;color:#7a1c14;border-radius:8px;padding:10px 12px;font-size:.9rem;}
+  .warn{background:#fff6e5;border:1px solid #f0d9a8;border-radius:8px;padding:8px 12px;font-size:.88rem;margin-top:8px;}
+  .note{color:var(--ink-soft);font-size:.85rem;margin-top:8px;}
+  svg.chart{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;}
+  details{margin-bottom:14px;} summary{cursor:pointer;font-weight:600;}
+  #gate{display:none;text-align:center;padding:60px 0;}
+  @media(max-width:700px){h1{font-size:1.6rem;} nav a:not(:last-child){display:none;}}
+  .rowbox{display:grid;grid-template-columns:minmax(220px,1.3fr) repeat(auto-fit,minmax(90px,1fr)) auto;gap:10px;align-items:end;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;background:var(--fog);}
+  .rowbox .xbtn{background:none;border:0;color:var(--bad);font-weight:700;cursor:pointer;padding:6px 8px;}
+  .seg{display:flex;gap:8px;flex-wrap:wrap;} .seg label{flex-direction:row;align-items:center;font-size:.92rem;color:var(--ink);font-weight:600;gap:6px;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;background:#fff;width:auto;}
+  .seg input{width:auto;}
+  #steps{margin:10px 0 0;padding-left:18px;color:var(--ink-soft);font-size:.9rem;} #steps li:last-child{color:var(--ink);font-weight:600;}
+  #viewWrap{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#EDF2F4;}
+  #view{width:100%;height:min(62vh,520px);display:block;touch-action:none;}
+  #legend{display:flex;align-items:center;gap:10px;margin:10px 0 4px;font:500 .8rem 'IBM Plex Mono',monospace;color:var(--ink-soft);}
+  #legendBar{flex:1;height:12px;border-radius:6px;border:1px solid var(--line);}
+  .tools{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:.9rem;}
+  .tools label{flex-direction:row;align-items:center;gap:6px;width:auto;color:var(--ink);font-weight:600;} .tools select,.tools input[type=range]{width:auto;}
+  .check{display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line);padding:6px 0;font-size:.9rem;} .check b{min-width:3.2em;}
+  @media(max-width:700px){.rowbox{grid-template-columns:1fr 1fr;} .rowbox .wide{grid-column:1/-1;}}
+
+</style>
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<header><div class="wrap"><a href="index.html" class="logo">Nit<span>o</span>CAD</a>
+<nav><a href="studio.html">Workspace</a><a href="pricing.html">Pricing</a><a href="civil.html">Civil</a><a href="aerospace.html">Aerospace</a></nav></div></header>
+
+<main><div class="wrap">
+  <div id="gate"><h2>Sign in to use automation</h2><p class="lead" style="margin:10px auto 18px">It uses your NitoCAD account.</p><a class="btn" href="studio.html">Sign in through Workspace</a></div>
+
+  <div id="app" style="display:none">
+    <h1>Automation</h1>
+    <p class="lead">Run a multi-step workflow. Steps start when what they need is done, independent steps run together, and a run carries on if the server restarts.</p>
+    <div class="banner"><b>Finished is not the same as checked.</b><span>A run can finish every task and still not be validated. Validation comes only from your requirements being tested against measured values; anything not tested stays Unknown. Approvals are always yours to give.</span></div>
+
+    <div class="card" id="plannerBox">
+      <h3>Describe what you want</h3>
+      <p class="note">The planner drafts the steps as a proposal. Nothing runs, and nothing it suggests counts as a requirement until you confirm it below.</p>
+      <label>Your goal<textarea id="goal" maxlength="2000" style="min-height:80px" placeholder="Check that my wheel corner assembly keeps at least 0.5 mm clearance between moving parts, and have an engineer review it."></textarea></label>
+      <div id="planErr" class="err" style="display:none" role="alert"></div>
+      <div class="row"><button class="btn ghost" type="button" id="planBtn">Draft a workflow</button></div>
+      <div id="planOut" style="display:none">
+        <h3 id="planName" style="margin-top:14px"></h3>
+        <ol id="planTasks" class="note"></ol>
+        <div id="planNotes"></div>
+        <div class="row"><button class="btn" type="button" id="usePlan">Use this plan</button><button class="btn ghost" type="button" id="dropPlan">Discard</button></div>
+      </div>
+    </div>
+
+    <div class="two">
+      <div class="card">
+        <h3>Start a run</h3>
+        <label>Workflow<select id="tpl"></select></label>
+        <label style="margin-top:10px">Inputs (JSON)<textarea id="inputs" spellcheck="false" aria-describedby="inputsNote"></textarea></label>
+        <p class="note" id="inputsNote">Replace the empty values with your own. Leave a value as null to skip an optional step.</p>
+        <label style="margin-top:10px">Requirements, one per line (id: what it must satisfy)<textarea id="reqs" spellcheck="false" style="min-height:80px" placeholder="R1: assembly resolves without errors&#10;R2: non-mating clearance at least 0.5 mm"></textarea></label>
+        <div class="grid" style="margin-top:10px"><label>Project revision<input id="rev" value="r1" maxlength="40"></label>
+          <label>Fix failed requirements by itself, up to<input id="auto" inputmode="numeric" maxlength="1" placeholder="off (1 to 5)"></label></div>
+        <details style="margin-top:10px"><summary>Levers: what a fix may change (optional)</summary>
+          <p class="note">Each lever names an input (a path), how far it may go, how big a step is, and which requirement it helps: "-" if lowering it helps, "+" if raising it helps. Automatic fixes never go past these limits, never spend credits, and always ask for your approval again.</p>
+          <textarea id="levers" spellcheck="false" style="min-height:90px" placeholder='[{"id":"rotor_od","path":"spec.parts.5.parameters.outer_diameter_mm","default":300,"min":200,"max":300,"step":20,"improves":{"R2":"-"}}]'></textarea></details>
+        <div id="startErr" class="err" style="display:none" role="alert"></div>
+        <div class="row"><button class="btn" type="button" id="go">Start</button></div>
+      </div>
+      <div class="card"><h3>Your recent runs</h3><div id="runs"></div></div>
+    </div>
+
+    <div id="monitor" class="card" aria-live="polite">
+      <div class="row" style="margin-top:0;justify-content:space-between"><h3 id="monTitle" style="margin:0"></h3><span id="monState" class="pill"></span></div>
+      <div class="bar" aria-hidden="true"><i id="monBar"></i></div>
+      <p class="note" id="monProg"></p>
+      <p id="lineage"></p>
+      <p id="superseded" class="note"></p>
+      <div class="row" style="margin-top:6px"><b>Engineering validation</b><span id="valBadge" class="pill"></span></div>
+      <p class="note" id="valNote"></p>
+      <div id="monErr" class="err" style="display:none" role="alert"></div>
+      <div id="attn"></div>
+      <h3 style="margin-top:14px">Tasks</h3>
+      <div id="tasks"></div>
+      <h3 style="margin-top:18px">Requirements</h3>
+      <div id="reqTable"></div>
+      <div id="fixBox" style="display:none">
+        <h3 style="margin-top:18px">Suggested fix</h3>
+        <p id="fixText" class="note"></p>
+        <div id="fixErr" class="err" style="display:none" role="alert"></div>
+        <div class="row"><button class="btn" type="button" id="fixBtn" style="display:none">Apply and run next revision</button></div>
+      </div>
+      <div id="changeBox" style="display:none">
+        <h3 style="margin-top:18px">Change something and run the next revision</h3>
+        <p class="note">Only what the change reaches runs again. Everything else keeps its result and its evidence. Approvals are asked for again.</p>
+        <label>Inputs to change (JSON, only those)<textarea id="changeText" spellcheck="false" style="min-height:70px" placeholder='{ "spec": { ... } }'></textarea></label>
+        <label style="margin-top:10px">Reword requirements if the limit changed (optional, one per line, same ids)<textarea id="changeReqs" spellcheck="false" style="min-height:56px" placeholder="R2: non-mating clearance at least 5 mm"></textarea></label>
+        <div class="grid" style="margin-top:10px"><label>New revision<input id="newRev" maxlength="40" placeholder="r2"></label></div>
+        <div id="impactText" class="note" aria-live="polite"></div>
+        <div id="changeErr" class="err" style="display:none" role="alert"></div>
+        <div class="row"><button class="btn ghost" type="button" id="previewBtn">See what would re-run</button><button class="btn" type="button" id="rerunBtn">Run next revision</button></div>
+      </div>
+      <details id="evToggle" style="margin-top:14px"><summary>Audit log</summary><div id="events" class="scroll"></div></details>
+      <div class="row"><button class="btn ghost" type="button" id="cancel">Stop this run</button></div>
+    </div>
+  </div>
+</div></main>
+<script src="config.js"></script>
+<script src="auth.js"></script>
+<script src="automation-core.js"></script>
+<script src="automation.js"></script>
+</body>
+</html>

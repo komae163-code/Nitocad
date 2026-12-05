@@ -3,7 +3,19 @@
 <head>
 <meta name="robots" content="noindex, follow">
 <script>(function(){var e=/[?&]embed=1/.test(location.search);if(e)document.documentElement.classList.add("embed");else if(top===self){var n=location.pathname.split("/").pop().replace(".html","");location.replace("studio.html#tool="+n);}})();</script>
-<style>html.embed header,html.embed footer,html.embed .topnav,html.embed nav.wrap{display:none!important}html.embed body{padding-top:0!important}</style>
+<style>html.embed header,html.embed footer,html.embed .topnav,html.embed nav.wrap{display:none!important}html.embed body{padding-top:0!important}
+  /* NitoCAD dark mode (theme.js forces it site-wide): surfaces that were hardcoded light */
+  html[data-theme="dark"] .card{background:var(--surface);}
+  html[data-theme="dark"] .banner,html[data-theme="dark"] .warn{background:#2A2312;border-color:#5C4C1E;color:#E6CF8A;}
+  html[data-theme="dark"] .err{background:#3A1512;border-color:#6B2A24;color:#FFB4A9;}
+  html[data-theme="dark"] .pill{background:var(--fog);border-color:var(--line);color:var(--ink-soft);}
+  html[data-theme="dark"] .pill.pass{background:rgba(63,214,168,.12);border-color:rgba(63,214,168,.35);color:#5FE0B8;}
+  html[data-theme="dark"] .pill.fail{background:rgba(240,100,85,.14);border-color:rgba(240,100,85,.4);color:#FF9A8C;}
+  html[data-theme="dark"] .pill.run{background:rgba(90,140,230,.14);border-color:rgba(90,140,230,.4);color:#9DBDF5;}
+  html[data-theme="dark"] .linkbtn{color:#9DBDF5;}
+  html[data-theme="dark"] .check b.pass{color:#5FE0B8;} html[data-theme="dark"] .check b.fail{color:#FF9A8C;}
+  html[data-theme="dark"] .dot.s-completed{background:#3FD6A8;}
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Stress analysis | NitoCAD</title>
@@ -75,7 +87,6 @@
 
 </style>
 <link rel="stylesheet" href="theme.css">
-<script src="theme.js"></script><link rel="stylesheet" href="theme.css">
 <script src="theme.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -95,7 +106,7 @@
     <div class="card">
       <h3>1. The part</h3>
       <label>STEP file (one solid)<input type="file" id="file" accept=".step,.stp"></label>
-      <p class="note" id="fileInfo">No file chosen. The file's own units are read, and the model is solved in metres.</p>
+      <p class="note" id="fileInfo">No file chosen. The file's own units are read. Sizes are shown in millimetres and stress in megapascals.</p>
       <div class="grid" style="margin-top:10px"><label>Longest side of the part, mm (optional)<input id="extent" inputmode="decimal" placeholder="for example 1000"></label></div>
       <p class="note">If you give this, the run stops when the file's real size is not within 5 %. It catches a file saved in the wrong units before you trust a number.</p>
     </div>

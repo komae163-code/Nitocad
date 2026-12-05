@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import * as Modes from '../../frontend/modes.js';   // assemblies are drawn by the Guided and Professional views
 
 const SRC = fs.readFileSync(new URL('../../frontend/studio.js', import.meta.url), 'utf8');
 const HTML = fs.readFileSync(new URL('../../frontend/studio.html', import.meta.url), 'utf8');
@@ -30,8 +31,8 @@ function sandbox(S = {}, DEMO = false) {
   vm.createContext(ctx);
   const code = [grabConst('CHECK_PROCESSES'), grabConst('CHECK_TAG'), grabConst('NO_CHECK'),
     'const esc = (s) => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");',
-    grab('reportHtml'), grab('checkCardHtml'), grab('assemblyChips'), grab('assemblyHtml'), grab('requirementsHtml'),
-    'out.reportHtml = reportHtml; out.checkCardHtml = checkCardHtml; out.assemblyHtml = assemblyHtml; out.assemblyChips = assemblyChips;'].join('\n');
+    grab('reportHtml'), grab('checkCardHtml'), grab('assemblyChips'), grab('requirementsHtml'),
+    'out.reportHtml = reportHtml; out.checkCardHtml = checkCardHtml; out.assemblyChips = assemblyChips;'].join('\n');
   vm.runInContext(code, ctx);
   return ctx.out;
 }
@@ -91,28 +92,35 @@ const ASM = { bom: { part_count: 2, line_count: 2, rows: [{ item: 1, quantity: 1
   parts: [{ name: 'shaft', part_type: 'shaft', position_mm: [0, 0, 0], size_mm: [8, 8, 60], mass_g: 2.4 },
           { name: 'gear', part_type: 'gear', position_mm: [0, 0, 20], size_mm: [44, 44, 10], mass_g: null }] };
 
-test('the assembly section has the per-part table AND the overlap, floating and mass findings', () => {
-  const { assemblyHtml } = sandbox({}, true);
-  const h = assemblyHtml({ partType: 'assembly', facts: { assembly: ASM }, notes: [] });
+const esc = (v) => String(v ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const viewCtx = { esc, versions: [], currentId: '', hasRequirements: false };
+
+test('the Professional assembly view has the per-part table AND the overlap, floating and mass findings', () => {
+  const h = Modes.professionalHtml({ partType: 'assembly', facts: { assembly: ASM }, notes: [] }, viewCtx);
   assert.ok(h.includes('<th>Position mm</th>') && h.includes('<th>Size mm</th>'));
   assert.ok(h.includes('0, 0, 20') && h.includes('44 x 44 x 10') && h.includes('2.4'));
   assert.ok(h.includes('overlap by 12.5') && h.includes('(serious)'));
   assert.ok(h.includes('Not touching the rest: nut'));
-  assert.ok(h.includes('12.5 g') && h.includes('44.0 x 44.0 x 60.0 mm'));
+  assert.ok(h.includes('12.5 g') && h.includes('44 x 44 x 60 mm'));
+  assert.ok(h.includes('data-bom-csv'));
+});
+
+test('the Guided assembly view says the same in plain words and keeps the parts-list download', () => {
+  const h = Modes.guidedHtml({ partType: 'assembly', facts: { assembly: ASM }, notes: [] }, viewCtx);
+  assert.ok(h.includes('overlap (serious)') && h.includes('Not touching the rest: nut'));
+  assert.ok(h.includes('Together they weigh about 12.5 g') && h.includes('44 x 44 x 60 mm'));
   assert.ok(h.includes('data-bom-csv'));
 });
 
 test('an older saved assembly without the per-part rows falls back to the parts list', () => {
-  const { assemblyHtml } = sandbox({}, true);
   const old = { ...ASM }; delete old.parts;
-  const h = assemblyHtml({ partType: 'assembly', facts: { assembly: old }, notes: [] });
+  const h = Modes.professionalHtml({ partType: 'assembly', facts: { assembly: old }, notes: [] }, viewCtx);
   assert.ok(h.includes('<th>Qty</th>') && !h.includes('<th>Position mm</th>'));
 });
 
-test('a clean assembly says so', () => {
-  const { assemblyHtml } = sandbox({}, true);
-  const h = assemblyHtml({ partType: 'assembly', facts: { assembly: { ...ASM, interferences: [], disconnected_groups: [] } }, notes: [] });
-  assert.ok(h.includes('No overlaps or floating parts found.'));
+test('a clean assembly says so, in both views', () => {
+  const part = { partType: 'assembly', facts: { assembly: { ...ASM, interferences: [], disconnected_groups: [] } }, notes: [] };
+  for (const h of [Modes.guidedHtml(part, viewCtx), Modes.professionalHtml(part, viewCtx)]) assert.ok(h.includes('No overlaps or floating parts found.'));
 });
 
 test('the new download rows and the template call are wired', () => {
