@@ -445,8 +445,8 @@ DOCS: dict[str, dict[str, Any]] = {
                                "params": {"spec": "assembly spec", "sweep": "optional", "stack_up": "optional", "load_case": "optional"},
                                "outputs": "result: ok, clearances.min_non_mating_clearance_mm, findings, ..."},
     "ASSEMBLY_IMPACT": {"summary": "Which parts and mates a change to one part affects.", "params": {"spec": "assembly spec", "part_id": "text", "changes": "object"}, "outputs": "result"},
-    "CAD_GENERATE": {"summary": "Generate a part or assembly from a description. Spends one generation credit; refunded on failure.",
-                     "params": {"description": "text", "formats": "list of stl, step, dxf, pdf (drawings)", "use_deepseek": "bool", "model": "optional"},
+    "CAD_GENERATE": {"summary": "Generate one simple part from a description that names the part and its sizes. Spends one generation credit; refunded on failure.",
+                     "params": {"description": "ONE simple part with sizes in mm, e.g. 'steel box 900 x 600 x 300 mm, 3 mm walls'. Not a whole product.", "formats": "list of stl, step, dxf, pdf (drawings)", "use_deepseek": "bool", "model": "optional"},
                      "outputs": "result: job_id, parameters, step_file / pdf_file / dxf_file paths, checks"},
     "FILE_CHECK": {"summary": "Check generated files exist, are complete and are yours; records size and SHA-256.",
                    "params": {"files": "[{requirement, kind (pdf step dxf stl), path}]"}, "outputs": "files list; evidence per file"},
@@ -463,7 +463,7 @@ DOCS: dict[str, dict[str, Any]] = {
 }
 
 
-def register_builtins(registry: Registry, *, generator: Any = None) -> Registry:
+def register_builtins(registry: Registry, *, generator: Any = None, llm_for: Any = None, runner: Any = None) -> Registry:
     registry.docs["APPROVAL_GATE"] = DOCS["APPROVAL_GATE"]            # handled by the engine, but the planner and the page still describe it
     registry.register("ASSERT", assert_task, doc=DOCS["ASSERT"])
     registry.register("ASSEMBLY_ANALYZE", assembly_analyze, doc=DOCS["ASSEMBLY_ANALYZE"])
@@ -475,4 +475,14 @@ def register_builtins(registry: Registry, *, generator: Any = None) -> Registry:
         registry.register("FEA_STATIC", make_fea_static(generator), max_concurrent=_fea_cap(), doc=DOCS["FEA_STATIC"])
         registry.register("TOPOLOGY_OPT", make_topology_opt(generator), max_concurrent=_fea_cap(), doc=DOCS["TOPOLOGY_OPT"])
         registry.register("ASSEMBLY_PACKAGE", make_assembly_package(generator), doc=DOCS["ASSEMBLY_PACKAGE"])
+        from .system_build import register_system_builders
+        register_system_builders(registry, generator=generator, llm_for=llm_for, runner=runner)
+    from .rail import register_rail
+    register_rail(registry)
+    if generator is not None:
+        from .track import register_track
+        register_track(registry, generator=generator)
+    else:
+        from .track import make_track_clearance, DOCS as _TRACK_DOCS
+        registry.register("TRACK_CLEARANCE", make_track_clearance(), doc=_TRACK_DOCS["TRACK_CLEARANCE"])
     return registry

@@ -207,3 +207,35 @@ def test_the_deepseek_adapter_sends_json_mode_and_returns_text():
     assert deepseek_llm(settings, client)("SYS", "USER") == '{"a": 1}'
     assert seen["model"] == "m1" and seen["temperature"] == 0.0 and seen["response_format"] == {"type": "json_object"}
     assert [m["role"] for m in seen["messages"]] == ["system", "user"]
+
+
+def _gen_plan(description):
+    p = good_plan()
+    p["definition"]["tasks"].insert(0, {"id": "gen", "type": "CAD_GENERATE", "title": "Generate tray", "params": {"description": description}})
+    p["definition"]["tasks"][1]["depends_on"] = ["gen"]
+    return p
+
+
+def test_a_whole_product_description_is_sent_back_to_the_model_and_the_fixed_reply_is_accepted(reg):
+    llm = FakeLLM(_gen_plan("wheelbarrow assembly"), _gen_plan("steel tray box 900 x 600 x 300 mm, 3 mm walls"))
+    plan = plan_workflow(GOAL, llm, reg)
+    assert plan["attempts"] == 2
+    assert "has no sizes" in llm.calls[1][1] and "wheelbarrow assembly" in llm.calls[1][1]
+    gen = next(t for t in plan["definition"]["tasks"] if t["id"] == "gen")
+    assert gen["params"]["description"].startswith("steel tray box 900")
+
+
+def test_a_description_that_never_gets_sizes_is_refused_not_started(reg):
+    with pytest.raises(PlanError) as e:
+        plan_workflow(GOAL, FakeLLM(_gen_plan("a car")), reg)
+    assert any("has no sizes" in m for m in e.value.messages)
+
+
+def test_a_description_taken_from_a_run_input_is_left_for_the_person(reg):
+    plan = plan_workflow(GOAL, FakeLLM(_gen_plan("${inputs.tray_description}")), reg)
+    assert plan["inputs"]["tray_description"] is None
+
+
+def test_the_prompt_tells_the_model_what_the_generator_can_build(reg):
+    system = system_prompt(reg)
+    assert "PART_BUILD" in system and "L bracket" in system and "never one build" in system and "AI writes the CAD code" in system

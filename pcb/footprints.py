@@ -206,7 +206,34 @@ def _from_sexpr(lib_id: str, tree: list) -> Footprint:
     return Footprint(lib_id, pads, court, sexpr=tree, source="kicad-library")
 
 
+# Old / mistyped ids -> the name KiCad's library actually uses (kept so saved specs keep working).
+_ALIASES = {
+    "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMount_Horizontal":
+        "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+}
+
+
+def block_footprint_ids() -> list[str]:
+    """Every Library:Name footprint id any block in blocks.py can place."""
+    src = (Path(__file__).parent / "blocks.py").read_text(encoding="utf-8")
+    return sorted(set(re.findall(r'"([A-Za-z_0-9.\-]+:[A-Za-z_0-9.\-+]+)"', src)))
+
+
+def missing_block_footprints() -> list[str]:
+    """Block footprints that can NOT be resolved on this machine (empty list = every block works)."""
+    root = library_dir()
+    out = []
+    for fid in block_footprint_ids():
+        if _builtin(fid) is not None:
+            continue
+        lib, name = fid.split(":", 1)
+        if root is None or not (root / f"{lib}.pretty" / f"{name}.kicad_mod").is_file():
+            out.append(fid)
+    return out
+
+
 def resolve(lib_id: str) -> Footprint:
+    lib_id = _ALIASES.get(lib_id, lib_id)
     if ":" not in lib_id:
         raise FootprintError(f"bad footprint id {lib_id!r} (expected Library:Name)")
     lib, name = lib_id.split(":", 1)

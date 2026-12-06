@@ -103,7 +103,7 @@ def _usbc(ctx, nets, p):
     cc1, cc2 = ctx.internal("CC1"), ctx.internal("CC2")
     return [
         PartSpec("J", "USB-C receptacle (power only)",
-                 "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMount_Horizontal",
+                 "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
                  {"A1B12": nets["GND"], "B1A12": nets["GND"], "A4B9": nets["VBUS"],
                   "B4A9": nets["VBUS"], "A5": cc1, "B5": cc2, "S1": nets["GND"]},
                  review=True),

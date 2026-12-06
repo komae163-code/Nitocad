@@ -28,6 +28,75 @@ MAX_PLAN_TASKS = 25
 MIN_GOAL, MAX_GOAL = 10, 2000
 SECRET_KEY = re.compile(r"(api[_-]?key|secret|token|password|passwd|authorization|credential|private[_-]?key)", re.I)
 
+# What the part generator can actually build from one description. A CAD_GENERATE description that names something else
+# (a whole car, a wheelbarrow) comes back from the generator as "Could not determine part type from description".
+GENERATABLE_PARTS = (
+    "box or enclosure, flat plate, L bracket, T bracket, channel bracket, motor mount, shaft, bearing, spacer, washer, sphere, "
+    "gear, pulley, sprocket, flange, pipe fitting, structural beam (I-beam or channel), angle, hinge, cam, crankshaft, connecting rod"
+)
+MAX_DESCRIPTION = 400
+
+
+def description_problem(task: dict[str, Any]) -> str | None:
+    """None if this CAD_GENERATE task has a description the generator can work with, else what to fix.
+    A reference to a run input is left alone (the person supplies it). A written-out description must be one simple part with sizes."""
+    d = (task.get("params") or {}).get("description")
+    where = f"task {task.get('id')}"
+    if not isinstance(d, str) or not d.strip():
+        return f"{where}: CAD_GENERATE needs params.description (one simple part with sizes in mm)."
+    if re.fullmatch(r"\$\{inputs\.[A-Za-z0-9_]+\}", d.strip()):
+        return None
+    if len(d) > MAX_DESCRIPTION:
+        return f"{where}: description is too long. Describe ONE simple part in under {MAX_DESCRIPTION} characters."
+    if not re.search(r"\d", d):
+        return (f"{where}: description {d[:60]!r} has no sizes. Name ONE part from the generator's list ({GENERATABLE_PARTS}) "
+                "and give its dimensions in mm. A whole product is split into several such parts, one CAD_GENERATE each.")
+    return None
+
+
+def motion_problem(task: dict[str, Any]) -> str | None:
+    """None if this SYSTEM_MOTION task's written-out joints are usable (a reference to a run input or another task is left for run time)."""
+    from .system_build import joints_problem
+    p = task.get("params") or {}
+    where = f"task {task.get('id')}"
+    joints, parts = p.get("joints"), p.get("parts")
+    if isinstance(joints, str):
+        return None
+    names = {x.get("name") for x in parts if isinstance(x, dict)} if isinstance(parts, list) else None
+    bad = joints_problem(joints, names or None)
+    return f"{where}: {bad}" if bad else None
+
+
+def track_problem(task: dict[str, Any]) -> str | None:
+    """None if this TRACK_BUILD or TRACK_CLEARANCE task describes a usable line. A line given as a reference is left for run time."""
+    from .registry import TaskFailure
+    from .track import validate_track_spec
+    p = task.get("params") or {}
+    if not isinstance(p.get("alignment"), list):
+        return None if isinstance(p.get("alignment"), str) else f"task {task.get('id')}: {task.get('type')} needs params.alignment, a list of segments."
+    try:
+        validate_track_spec(p)
+    except TaskFailure as e:
+        return f"task {task.get('id')}: {e.message}"
+    return None
+
+
+def codegen_problem(task: dict[str, Any]) -> str | None:
+    """None if this CODEGEN_BUILD task's written-out parameters are usable (a reference to a run input is left for the person)."""
+    from .system_build import MAX_DESCRIPTION, MIN_DESCRIPTION, frame_problem
+    p = task.get("params") or {}
+    where = f"task {task.get('id')}"
+    d = p.get("description")
+    if not isinstance(d, str) or not d.strip():
+        return f"{where}: {task.get('type')} needs params.description."
+    if not re.fullmatch(r"\$\{inputs\.[A-Za-z0-9_]+\}", d.strip()) and not MIN_DESCRIPTION <= len(d.strip()) <= MAX_DESCRIPTION:
+        return f"{where}: description must be {MIN_DESCRIPTION} to {MAX_DESCRIPTION} characters."
+    fr = p.get("frame")
+    if isinstance(fr, str):
+        return None if re.fullmatch(r"\$\{inputs\.[A-Za-z0-9_]+\}", fr.strip()) else f"{where}: frame must be an object {{x, y, z}} of [min, max] mm."
+    bad = frame_problem(fr)
+    return f"{where}: {bad}" if bad else None
+
 
 class PlanError(AutomationError):
     def __init__(self, messages: list[str] | str) -> None:
@@ -51,7 +120,32 @@ def system_prompt(registry: Registry) -> str:
         "- Requirements: declare each in definition.requirements as {id, text}; every ASSERT check names one of them. They are suggestions for the person to confirm.\n"
         "- Only ASSERT produces pass/fail evidence. A task finishing is not a requirement passing.\n"
         "- End with an APPROVAL_GATE that depends on the last tasks. Do not put secrets or API keys in params.\n"
-        "- Prefer few tasks. Do not use a type that spends credits unless the goal needs a new part generated.\n\n"
+        "- Prefer few tasks. Do not use a type that spends credits unless the goal needs a new part generated.\n"
+        "- Building geometry. For ONE part use PART_BUILD: it tries the exact catalogue first (" + GENERATABLE_PARTS + ") and, when no template fits, "
+        "AI writes the CAD code, so any description works. Give a description with sizes in mm, for example \"steel box 900 x 600 x 300 mm, 3 mm walls\". "
+        "CAD_GENERATE is the catalogue alone and CODEGEN_BUILD is the code route alone: prefer PART_BUILD unless the person asks for one of them.\n"
+        "- A whole system (a car, a bike, a train, a railway, an aircraft) is never one build. Plan its main subsystems (for a car: chassis and frame, body panels, "
+        "wheels and axles, powertrain, interior), one PART_BUILD each (every one gets a params.frame, so each goes to the code route), running in parallel. Give every one of them its own non-overlapping envelope "
+        "in params.frame as {x: [min, max], y: [min, max], z: [min, max]} in mm, all in ONE shared coordinate frame, so the parts line up. "
+        "Put the interfaces between neighbours in params.notes. Then add one SYSTEM_MEASURE that depends on all of them, with params.parts = "
+        "[{name, step_file: \"${tasks.<id>.outputs.result.step_file}\"}, ...], and ASSERT its numbers, for example overall_size_mm.x or interference_count.\n"
+        "- Joints and motion. After the subsystems are built, add one SYSTEM_MOTION that depends on the builds, with the same params.parts and params.joints = "
+        "[{name, type, parent, child, origin [x,y,z], axis [x,y,z], range [min, max], steps}] for every moving connection, in the shared frame: a wheel on its axle is revolute "
+        "(origin on the axle, axis along it, range [0, 360]), steering is revolute about the vertical axis (range about [-35, 35] degrees), a train coupler is revolute about the "
+        "vertical axis (range about [-15, 15]), suspension is prismatic along its travel (mm). Use type fixed for parts bolted together. For a shaft and its bore (a wheel on an axle, a pin in a hinge, a piston in a cylinder) write origin and axis as the string \"auto\" for both: "
+        "the geometry then supplies the real axis. Otherwise every joint's origin and axis must agree with the envelopes and notes you gave the builds. "
+        "ASSERT all_proven_collision_free (true), axis_misses and min_clearance_mm.\n"
+        "- A railway line, tram or metro: describe the line once as data (alignment: straights and circular curves with length_m, radius_m, turn left or right, cant_mm, gradient_permille; "
+        "furniture: platforms with from_m, to_m, face_offset_mm and height_mm, signals and masts with s_m and offset_mm) and use it in three places, all free. TRACK_BUILD builds the track, "
+        "platforms and masts from it with no AI (at most 300 m at a time, so give from_m and to_m for a long line). TRACK_CLEARANCE runs a plain box of the vehicle along it and measures the gap to "
+        "platforms, masts, walls and overhead structures. When the real vehicle has been built (PART_BUILD with a params.frame of x [-L/2, L/2], y [-W/2, W/2], z [0, H], origin in the middle "
+        "of its bogie centres, the lowest point of the wheels at z = 0, X forward, Y left), use TRACK_VEHICLE_CHECK instead: it runs that solid along the line against the real platform "
+        "and mast solids, with vehicle_step_file as the reference to the vehicle build and bogie_spacing_m. ASSERT min_gap_mm, collisions and proven_clear. RAIL_ANALYZE gives the speed, braking, signal spacing and platform numbers. Use PART_BUILD for the vehicle and for anything the "
+        "track steps do not build, in the track's frame (the line starts at the origin heading along +X with the top of the rail at Z = 0). Never invent limits: a limit "
+        "the goal does not give is null in inputs and a question. Typical standard-gauge sizes (1435 mm gauge) used for geometry go in assumptions.\n"
+        "- Write each description out in full in params with the sizes that matter. Use sizes from the goal. When the goal gives none, choose plain nominal "
+        "concept sizes for a typical example and list that choice in assumptions. Sizes of a part are not limits, so they do not go in questions. "
+        "Do not make the person type a description. CODEGEN_BUILD and CAD_GENERATE spend credits.\n\n"
         "Reply format:\n"
         "{\"name\": short title, \"definition\": {\"id\": letters/digits/_ only, \"version\": 1, \"name\": title, \"requirements\": [{\"id\": \"R1\", \"text\": \"...\"}], "
         "\"tasks\": [...], \"levers\": optional list}, \"inputs\": {starter values for every ${inputs.x} used, null where unknown}, "
@@ -128,7 +222,24 @@ def _check_and_fix(raw: Any, registry: Registry) -> tuple[dict[str, Any] | None,
         spends = str(t.get("type")) in registry.not_repeatable
         t["max_attempts"] = 1 if spends else min(int(t.get("max_attempts") or 1) if isinstance(t.get("max_attempts"), int) else 1, 2)
         ts = t.get("timeout_seconds")
-        t["timeout_seconds"] = min(ts, 1800) if isinstance(ts, int) and not isinstance(ts, bool) and ts > 0 else 300
+        t["timeout_seconds"] = min(ts, 1800) if isinstance(ts, int) and not isinstance(ts, bool) and ts > 0 else (600 if t.get("type") in ("CODEGEN_BUILD", "PART_BUILD") else 300)
+    for t in tasks:
+        if isinstance(t, dict) and t.get("type") == "CAD_GENERATE":
+            prob = description_problem(t)
+            if prob:
+                errs.append(prob)
+        if isinstance(t, dict) and t.get("type") in ("TRACK_BUILD", "TRACK_CLEARANCE", "TRACK_VEHICLE_CHECK"):
+            prob = track_problem(t)
+            if prob:
+                errs.append(prob)
+        if isinstance(t, dict) and t.get("type") == "SYSTEM_MOTION":
+            prob = motion_problem(t)
+            if prob:
+                errs.append(prob)
+        if isinstance(t, dict) and t.get("type") in ("CODEGEN_BUILD", "PART_BUILD"):
+            prob = codegen_problem(t)
+            if prob:
+                errs.append(prob)
     if errs:
         return None, errs
     ids = [t.get("id") for t in tasks]

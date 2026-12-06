@@ -62,19 +62,36 @@ RUN apt-get update \
 # This layer is large (~1-2 GB). If any KiCad package fails to install the build
 # continues and the PCB pack degrades gracefully: boards are still produced but
 # the report says "not_checked_by_kicad" and no Gerbers are offered.
+# Footprint library only (data files, no GUI): REQUIRED. The free preview and the
+# USB-C / TQFP blocks resolve real parts from it. The build fails here if it is
+# missing, so a broken PCB image can never ship silently again.
 RUN apt-get update \
-    && (apt-get install -y --no-install-recommends kicad kicad-footprints \
-        || echo "WARNING: KiCad install failed - PCB pack will run without KiCad") \
-    && (apt-get install -y --no-install-recommends python3-kicad \
-        || echo "WARNING: python3-kicad not available - copper pours will be routed as traces") \
-    && rm -rf /var/lib/apt/lists/* \
-    && (kicad-cli --version || echo "WARNING: kicad-cli not on PATH")
+    && apt-get install -y --no-install-recommends kicad-footprints \
+    && test -d /usr/share/kicad/footprints/Connector_USB.pretty \
+    && rm -rf /var/lib/apt/lists/*
+
+# Full KiCad (kicad-cli real DRC, Gerber / drill / STEP export, pcbnew python):
+# large (~1-2 GB) and OPTIONAL. Set the build arg INSTALL_KICAD=0 on Railway for a
+# lighter image; the free preview still works, only Gerbers / the KiCad DRC are off.
+ARG INSTALL_KICAD=1
+RUN if [ "$INSTALL_KICAD" = "1" ]; then \
+      apt-get update \
+      && (apt-get install -y --no-install-recommends kicad \
+          || echo "WARNING: KiCad install failed - PCB pack will run without KiCad") \
+      && (apt-get install -y --no-install-recommends python3-kicad \
+          || echo "WARNING: python3-kicad not available - copper pours will be routed as traces") \
+      && rm -rf /var/lib/apt/lists/* \
+      && (kicad-cli --version || echo "WARNING: kicad-cli not on PATH"); \
+    else echo "INSTALL_KICAD=0 - skipping full KiCad"; fi
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+
+# Build gate: every footprint any PCB block uses must resolve, or the image does not ship.
+RUN python -m pcb --check-footprints
 
 # Runs as a dedicated, unprivileged user rather than root - CadQuery/OCCT
 # don't need root, and running as root in a container is a needless

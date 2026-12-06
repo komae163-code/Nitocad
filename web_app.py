@@ -2778,10 +2778,11 @@ async def readyz():
     check the JSON body themselves."""
     checks = {"database": db.check_connection()}
     status_code = 200 if all(checks.values()) else 503
-    return JSONResponse(
-        status_code=status_code,
-        content=ReadinessResponse(status="ready" if all(checks.values()) else "degraded", checks=checks).model_dump(),
-    )
+    body = ReadinessResponse(status="ready" if all(checks.values()) else "degraded", checks=checks).model_dump()
+    # Informational only: never changes the status code, so a missing KiCad library cannot take the service out of rotation.
+    from pcb.footprints import missing_block_footprints
+    body["checks"]["pcb_footprint_library"] = not missing_block_footprints()
+    return JSONResponse(status_code=status_code, content=body)
 
 
 # CAD Studio chats: server-stored conversations. See chat_api.py.

@@ -27,8 +27,17 @@ def main(argv=None) -> int:
     ap.add_argument("--ai", action="store_true", help="use the DeepSeek planner (DEEPSEEK_API_KEY)")
     ap.add_argument("--spec", help="build this JSON spec directly (skips planning)")
     ap.add_argument("--no-kicad", action="store_true", help="skip KiCad even if installed")
+    ap.add_argument("--check-footprints", action="store_true", help="exit 1 if any block footprint cannot be resolved")
     ap.add_argument("--check-kicad", action="store_true", help="report KiCad availability and exit")
     a = ap.parse_args(argv)
+
+    if a.check_footprints:
+        from .footprints import block_footprint_ids, missing_block_footprints
+        miss = missing_block_footprints()
+        print(f"{len(block_footprint_ids()) - len(miss)}/{len(block_footprint_ids())} block footprints resolve; library:", library_dir() or "NOT FOUND")
+        for m in miss:
+            print("  MISSING:", m)
+        return 1 if miss else 0
 
     if a.check_kicad:
         print("kicad-cli       :", kc.find_cli() or "NOT FOUND", f"({kc.cli_version()})" if kc.find_cli() else "")

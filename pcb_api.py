@@ -15,6 +15,7 @@ existing Generate flow. The package routes only add the electronics files, and r
 been paid for, exactly like the STEP / IGES / DXF / PDF exports.
 """
 
+import logging
 import tempfile
 from pathlib import Path
 from typing import Annotated, Callable
@@ -82,7 +83,12 @@ def build_router(*, generator, limiter, make_token: Callable, verify_token: Call
         try:
             plan, report, svg = await run_in_threadpool(work)
         except (PlanError, SpecError) as exc:
-            raise HTTPException(status_code=422, detail=list(exc.errors)) from exc
+            errs = list(exc.errors)
+            if any("is not available (KiCad footprint library" in e for e in errs):
+                logging.getLogger(__name__).error("PCB preview: KiCad footprint library missing on this server: %s", errs)
+                errs = ["This board needs a part library that is not installed on the server yet. "
+                        "Try a simpler description (for example a screw-terminal powered board) while it is fixed."]
+            raise HTTPException(status_code=422, detail=errs) from exc
         keep = ("title", "ok", "routed", "board_mm", "components", "nets", "warnings", "review_items", "notes", "disclaimer")
         out = {k: report[k] for k in keep}
         out["notes"] = list(plan.notes) + out["notes"]
