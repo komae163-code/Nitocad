@@ -232,7 +232,7 @@ def _write_fake_library(root: Path) -> None:
     mod("Capacitor_THT", "CP_Radial_D12.5mm_P5.00mm", [thru(1, 0, 0), thru(2, 5, 0)], (-4.0, -6.6, 9.0, 6.6))
     mod("Capacitor_THT", "CP_Radial_D8.0mm_P3.50mm", [thru(1, 0, 0), thru(2, 3.5, 0)], (-3.0, -4.4, 6.5, 4.4))
     mod("Capacitor_THT", "CP_Radial_D10.0mm_P5.00mm", [thru(1, 0, 0), thru(2, 5, 0)], (-3.0, -5.4, 8.0, 5.4))
-    mod("Inductor_SMD", "L_Bourns-SRR1260", [smd(1, -4.6, 0, 3.0, 3.6), smd(2, 4.6, 0, 3.0, 3.6)],
+    mod("Inductor_SMD", "L_Bourns_SRR1260", [smd(1, -4.6, 0, 3.0, 3.6), smd(2, 4.6, 0, 3.0, 3.6)],
         (-6.5, -6.5, 6.5, 6.5))
     mod("Diode_SMD", "D_SMA", [smd(1, -2.0, 0, 1.8, 2.2), smd(2, 2.0, 0, 1.8, 2.2)], (-3.4, -1.8, 3.4, 1.8))
 

@@ -332,7 +332,7 @@ def _buck_lm2596(ctx, nets, p):
     vin_n, vout_n, g = nets["IN"], nets["OUT"], nets["GND"]
     small_cap = d["actual"] <= 12.0
     cout_fp = "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm" if small_cap else "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
-    cout_alt = ("Capacitor_THT:CP_Radial_D8.0mm_P3.80mm",) if small_cap else ("Capacitor_THT:CP_Radial_D10.0mm_P5.00mm_P2.50mm",)
+    cout_alt = ("Capacitor_THT:CP_Radial_D8.0mm_P3.80mm",) if small_cap else ("Capacitor_THT:CP_Radial_D10.0mm_P2.50mm_P5.00mm",)
     res = "Resistor_SMD:R_0603_1608Metric"
     return [
         # LM2596S-ADJ, TO-263-5. Pins: 1 VIN, 2 OUTPUT (switch node), 3 GND (= tab), 4 FEEDBACK, 5 ON/OFF (low = on)
@@ -340,7 +340,7 @@ def _buck_lm2596(ctx, nets, p):
                  {"1": vin_n, "2": sw, "3": g, "4": fb, "5": g}, mpn="LM2596S-ADJ/NOPB", review=True),
         PartSpec("C", "470uF 50V", "Capacitor_THT:CP_Radial_D12.5mm_P5.00mm", {"1": vin_n, "2": g},
                  alt=("Capacitor_THT:CP_Radial_D13.0mm_P5.00mm",), near=(0, "left", 0.0)),
-        PartSpec("L", f"{d['l_uh']}uH Isat>={d['isat']:g}A", "Inductor_SMD:L_Bourns-SRR1260", {"1": sw, "2": vout_n},
+        PartSpec("L", f"{d['l_uh']}uH Isat>={d['isat']:g}A", "Inductor_SMD:L_Bourns_SRR1260", {"1": sw, "2": vout_n},
                  alt=("Inductor_SMD:L_12x12mm_H8mm", "Inductor_SMD:L_12x12mm_H6mm"), near=(0, "right", 0.0)),
         PartSpec("C", "220uF " + ("25V" if small_cap else "35V"), cout_fp, {"1": vout_n, "2": g},
                  alt=cout_alt, near=(2, "right", 0.0)),

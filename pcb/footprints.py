@@ -210,6 +210,8 @@ def _from_sexpr(lib_id: str, tree: list) -> Footprint:
 _ALIASES = {
     "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMount_Horizontal":
         "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+    "Inductor_SMD:L_Bourns-SRR1260": "Inductor_SMD:L_Bourns_SRR1260",
+    "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm_P2.50mm": "Capacitor_THT:CP_Radial_D10.0mm_P2.50mm_P5.00mm",
 }
 
 
