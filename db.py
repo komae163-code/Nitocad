@@ -297,6 +297,47 @@ def set_bachs_checkout_status(checkout_id: str, status: str) -> None:
         conn.execute("UPDATE bachs_checkouts SET status = ? WHERE checkout_id = ?", (status, checkout_id))
 
 
+def claim_bachs_checkout(checkout_id: str) -> bool:
+    """Atomically move a checkout from open to paid. True for exactly one caller, so two
+    deliveries of the same payment cannot both grant access."""
+    with get_conn() as conn:
+        cur = conn.execute(
+            "UPDATE bachs_checkouts SET status = 'paid' WHERE checkout_id = ? AND status = 'open'", (checkout_id,)
+        )
+        return cur.rowcount == 1
+
+
+NGN_PASS_PREFIX = "ngnpass:"
+
+
+def is_ngn_pass(sub: dict[str, Any] | None) -> bool:
+    return bool(sub and str(sub.get("bachs_subscription_id") or "").startswith(NGN_PASS_PREFIX))
+
+
+def grant_ngn_pass(wallet_address: str, tier: str, checkout_id: str, days: int, email: str | None = None) -> str:
+    """Give or extend a prepaid Pro or Max pass. Paying again for the same plan while it is still
+    running adds days to the end date. The weekly allowance follows the existing clock, so nothing
+    is granted twice. Returns the new period end."""
+    now = datetime.now(timezone.utc)
+    sub = get_subscription(wallet_address)
+    start = now
+    if sub and sub.get("tier") == tier and is_subscription_entitled(wallet_address):
+        end = datetime.fromisoformat(sub["current_period_end"])
+        start = end if end.tzinfo else end.replace(tzinfo=timezone.utc)
+    new_end = start + timedelta(days=days)
+    upsert_bachs_subscription(
+        wallet_address,
+        bachs_customer_id="",
+        bachs_subscription_id=NGN_PASS_PREFIX + checkout_id,
+        status="active",
+        tier=tier,
+        current_period_end=new_end.isoformat(),
+        email=email,
+        event_at=now.isoformat(),
+    )
+    return new_end.isoformat()
+
+
 def get_subscription_by_bachs_subscription_id(bachs_subscription_id: str) -> dict[str, Any] | None:
     with get_conn() as conn:
         row = conn.execute(

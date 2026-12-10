@@ -489,6 +489,7 @@ class BillingSubscribeRequest(BaseModel):
     email: str  # a real address: Bachs needs a customer for recurring billing
     success_url: str
     cancel_url: str
+    currency: str = "USD"  # "USD" starts a recurring subscription, "NGN" sells a prepaid pass
 
 
 class BillingTopupRequest(BaseModel):
@@ -496,6 +497,7 @@ class BillingTopupRequest(BaseModel):
     success_url: str
     cancel_url: str
     email: str | None = None
+    currency: str = "USD"  # "USD" or "NGN"
 
 
 @app.get("/billing/plans")
@@ -510,8 +512,9 @@ async def billing_plans():
             "weekly_credits": cfg["weekly_credits"],
             "fallback_daily_credits": cfg["fallback_daily_credits"],
             "available": bool(cfg.get("bachs_product_id")),
+            "ngn": settings.ngn_plan_prices.get(name),
         }
-    return {"plans": plans, "topup_packs": settings.topup_packs}
+    return {"plans": plans, "topup_packs": settings.topup_packs, "ngn_pass_days": settings.NGN_PASS_DAYS}
 
 
 @app.get("/billing/usage")
@@ -530,11 +533,17 @@ async def billing_subscribe(
 ):
     """Starts a Pro or Max subscription. Returns the hosted Bachs checkout URL.
     Nothing is granted here. Access starts when the signed Bachs webhooks arrive."""
+    currency = body.currency.upper()
+    if currency not in ("USD", "NGN"):
+        raise HTTPException(status_code=422, detail="Currency must be USD or NGN.")
     if db.is_subscription_entitled(wallet["wallet_address"]):
-        raise HTTPException(status_code=409, detail="This account already has an active subscription.")
+        sub = db.get_subscription(wallet["wallet_address"])
+        # A running Naira pass can be extended with another Naira payment for the same plan.
+        if not (currency == "NGN" and db.is_ngn_pass(sub) and sub["tier"] == body.plan):
+            raise HTTPException(status_code=409, detail="This account already has an active subscription.")
     try:
         checkout_url = bachs_pay.create_subscription_checkout(
-            wallet["wallet_address"], body.plan, body.email, body.success_url, body.cancel_url
+            wallet["wallet_address"], body.plan, body.email, body.success_url, body.cancel_url, currency
         )
     except PaymentError as exc:
         raise HTTPException(status_code=402, detail=exc.message) from exc
@@ -552,7 +561,7 @@ async def billing_topup(
     collection.succeeded webhook arrives, never from the redirect."""
     try:
         checkout_url = bachs_pay.create_topup_checkout(
-            wallet["wallet_address"], body.pack, body.success_url, body.cancel_url, body.email
+            wallet["wallet_address"], body.pack, body.success_url, body.cancel_url, body.email, body.currency
         )
     except PaymentError as exc:
         raise HTTPException(status_code=402, detail=exc.message) from exc
@@ -623,6 +632,7 @@ async def subscription_status(wallet: Annotated[dict, Depends(wallet_auth.get_cu
         "daily_generation_cap": tier_config.get("daily_generation_cap") if tier_config else None,
         "generations_last_24h": db.count_generations_last_24h(wallet["wallet_address"]) if tier_config else None,
         "plan": db.get_plan(wallet["wallet_address"]),
+        "ngn_pass": db.is_ngn_pass(sub) if entitled else False,
         "weekly_credits": tier_config.get("weekly_credits") if tier_config else None,
     }
 

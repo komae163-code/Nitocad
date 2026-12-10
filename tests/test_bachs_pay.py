@@ -256,3 +256,98 @@ def test_unknown_pack_is_refused(bachs, monkeypatch):
     monkeypatch.setattr(bachs_pay, "_post", lambda *a, **k: pytest.fail("must not call Bachs"))
     with pytest.raises(PaymentError):
         bachs_pay.create_topup_checkout(WALLET, "mega", "https://a", "https://b")
+
+
+# ---------------------------------------------------------------- naira ------
+
+@pytest.fixture
+def ngn(bachs, monkeypatch):
+    s = bachs_pay.settings
+    for name, value in (("NGN_PRICE_PRO", "30000"), ("NGN_PRICE_MAX", "120000"),
+                        ("NGN_PACK_STARTER", "15000"), ("NGN_PASS_DAYS", 30)):
+        monkeypatch.setattr(s, name, value, raising=False)
+    return bachs
+
+
+def _fake_post(monkeypatch, checkout_id, sent=None):
+    def fake(path, payload, idempotency_key):
+        if sent is not None:
+            sent.update(payload=payload)
+        return {"checkout_id": checkout_id, "checkout_url": "https://c/x"}
+    monkeypatch.setattr(bachs_pay, "_post", fake)
+
+
+def test_ngn_topup_checkout_and_grant(ngn, monkeypatch):
+    sent = {}
+    _fake_post(monkeypatch, "chk_ngn", sent)
+    bachs_pay.create_topup_checkout(WALLET, "starter", "https://a/ok", "https://a/no", currency="NGN")
+    assert sent["payload"]["pricing"] == {"currency": "NGN", "amount": "15000.00"}
+    assert _send("collection.succeeded", _paid("chk_ngn", "15000.00", "NGN")).endswith(":granted")
+    assert ngn.get_credit_balance(WALLET) == 2500
+
+
+def test_ngn_topup_refuses_unpriced_pack_and_bad_currency(ngn, monkeypatch):
+    monkeypatch.setattr(bachs_pay, "_post", lambda *a, **k: pytest.fail("must not call Bachs"))
+    with pytest.raises(PaymentError):
+        bachs_pay.create_topup_checkout(WALLET, "scale", "https://a", "https://b", currency="NGN")
+    with pytest.raises(PaymentError):
+        bachs_pay.create_topup_checkout(WALLET, "starter", "https://a", "https://b", currency="EUR")
+
+
+def test_ngn_pass_grants_thirty_days_once(ngn, monkeypatch):
+    sent = {}
+    _fake_post(monkeypatch, "chk_pass", sent)
+    bachs_pay.create_subscription_checkout(WALLET, "pro", "jane@example.com", "https://a", "https://b", "NGN")
+    assert "product_cart" not in sent["payload"]
+    assert sent["payload"]["pricing"] == {"currency": "NGN", "amount": "30000.00"}
+    assert ngn.get_bachs_checkout("chk_pass")["kind"] == "pass"
+    assert _send("collection.succeeded", _paid("chk_pass", "30000.00", "NGN")).split(":")[2] == "granted"
+    assert ngn.is_subscription_entitled(WALLET)
+    assert ngn.get_plan(WALLET) == "pro"
+    end = datetime.fromisoformat(ngn.get_subscription(WALLET)["current_period_end"])
+    assert 29 <= (end - datetime.now(timezone.utc)).days <= 30
+    # the same payment delivered again under a new event id extends nothing
+    assert _send("collection.succeeded", _paid("chk_pass", "30000.00", "NGN")).endswith(":replay")
+    assert datetime.fromisoformat(ngn.get_subscription(WALLET)["current_period_end"]) == end
+
+
+def test_ngn_pass_extends_a_running_pass_and_accepts_overpaid(ngn, monkeypatch):
+    for chk in ("chk_p1", "chk_p2"):
+        _fake_post(monkeypatch, chk)
+        bachs_pay.create_subscription_checkout(WALLET, "pro", "jane@example.com", "https://a", "https://b", "NGN")
+        data = _paid(chk, "30000.00", "NGN", charge_id=chk)
+        data["status"] = "OVERPAID"
+        _send("collection.succeeded", data)
+    end = datetime.fromisoformat(ngn.get_subscription(WALLET)["current_period_end"])
+    assert 59 <= (end - datetime.now(timezone.utc)).days <= 60
+
+
+def test_ngn_pass_wrong_amount_grants_nothing(ngn, monkeypatch):
+    _fake_post(monkeypatch, "chk_short")
+    bachs_pay.create_subscription_checkout(WALLET, "max", "jane@example.com", "https://a", "https://b", "NGN")
+    with pytest.raises(PaymentError):
+        _send("collection.succeeded", _paid("chk_short", "1000.00", "NGN"))
+    assert not ngn.is_subscription_entitled(WALLET)
+
+
+def test_ngn_pass_needs_a_price_and_an_email(ngn, monkeypatch):
+    monkeypatch.setattr(bachs_pay, "_post", lambda *a, **k: pytest.fail("must not call Bachs"))
+    monkeypatch.setattr(bachs_pay.settings, "NGN_PRICE_MAX", None, raising=False)
+    with pytest.raises(PaymentError):
+        bachs_pay.create_subscription_checkout(WALLET, "max", "a@b.co", "https://a", "https://b", "NGN")
+    with pytest.raises(PaymentError):
+        bachs_pay.create_subscription_checkout(WALLET, "pro", "", "https://a", "https://b", "NGN")
+
+
+def test_mini_pack_is_naira_only(ngn, monkeypatch):
+    monkeypatch.setattr(bachs_pay.settings, "NGN_PACK_MINI", "1500", raising=False)
+    assert bachs_pay.settings.topup_packs["mini"] == {"usd": None, "credits": 250, "ngn": "1500.00"}
+    sent = {}
+    _fake_post(monkeypatch, "chk_mini", sent)
+    bachs_pay.create_topup_checkout(WALLET, "mini", "https://a/ok", "https://a/no", currency="NGN")
+    assert sent["payload"]["pricing"] == {"currency": "NGN", "amount": "1500.00"}
+    assert _send("collection.succeeded", _paid("chk_mini", "1500.00", "NGN")).endswith(":granted")
+    assert ngn.get_credit_balance(WALLET) == 250
+    monkeypatch.setattr(bachs_pay, "_post", lambda *a, **k: pytest.fail("must not call Bachs"))
+    with pytest.raises(PaymentError):
+        bachs_pay.create_topup_checkout(WALLET, "mini", "https://a", "https://b")  # USD has no mini

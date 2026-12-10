@@ -92,3 +92,22 @@ By hand
 - Engine never calls an AI, so it is never blocked.
 - 250 credits per Google account can be farmed with many accounts. Free previews call paid models with no cap, so watch cost.
 - Studio viewer: orthographic, section cut and explode controls, face measuring in the chat card. mesh-measure.js and the matching studio.css rules ship in this zip.
+
+## Naira (NGN) through Bachs
+Bachs takes NGN card and bank transfer as one-off payments only and refuses NGN subscriptions, so
+Naira Pro and Max are prepaid passes. One payment buys NGN_PASS_DAYS (30) of access. Nothing renews
+by itself. Paying again for the same plan while the pass is running adds days to the end date.
+
+Environment variables (whole naira, set only what you want to sell in Naira)
+NGN_PRICE_PRO, NGN_PRICE_MAX                 pass prices
+NGN_PACK_MINI, NGN_PACK_STARTER, NGN_PACK_GROWTH, NGN_PACK_SCALE   top-up pack prices
+                                              (mini is Naira only: 250 credits, no USD price)
+NGN_PASS_DAYS                                 days per pass, default 30
+
+Bachs dashboard: turn on NGN payments for the account. The existing webhook already covers
+collection.succeeded, which is the event that grants a pass or a top-up. No new webhook is needed.
+
+API: POST /billing/subscribe and POST /billing/topup take "currency": "USD" (default) or "NGN".
+GET /billing/plans returns "ngn" per plan and per pack, and GET /subscription/status returns "ngn_pass".
+Pricing page: a USD or Naira switch. In Naira mode the plan buttons read "Pay for 30 days" and, on a
+running pass, "Extend by 30 days".

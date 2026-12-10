@@ -429,14 +429,39 @@ class Settings(BaseSettings):
     # Signing secret of the webhook endpoint you register at /webhooks/bachs.
     BACHS_WEBHOOK_SECRET: str | None = None
 
+    # Naira. Bachs takes NGN card and bank transfer as one-off payments only, because NGN
+    # subscriptions are refused by Bachs. So Naira Pro and Max are sold as prepaid passes
+    # (NGN_PASS_DAYS of access per payment, no auto-renewal, the customer pays again to extend).
+    # Prices are whole naira as plain numbers, for example NGN_PRICE_PRO=30000. Nothing is
+    # converted from USD at runtime. Leave a price unset to keep that item USD-only.
+    NGN_PRICE_PRO: str | None = None
+    NGN_PRICE_MAX: str | None = None
+    NGN_PACK_MINI: str | None = None  # Naira only: a $1 card payment would lose about 45% to Bachs fees
+    NGN_PACK_STARTER: str | None = None
+    NGN_PACK_GROWTH: str | None = None
+    NGN_PACK_SCALE: str | None = None
+    NGN_PASS_DAYS: int = 30
+
+    @staticmethod
+    def _ngn(value: str | None) -> str | None:
+        """A naira price as Bachs wants it, a decimal string with two places, or None when unset."""
+        if not value or not str(value).strip():
+            return None
+        return f"{float(str(value).replace(',', '')):.2f}"
+
+    @property
+    def ngn_plan_prices(self) -> dict[str, str | None]:
+        return {"pro": self._ngn(self.NGN_PRICE_PRO), "max": self._ngn(self.NGN_PRICE_MAX)}
+
     @property
     def topup_packs(self) -> dict[str, dict]:
         """One-time credit packs. Prices keep each pack above the subscription
         rate of about $0.0026 per credit, so a top-up never beats a plan."""
         return {
-            "starter": {"usd": "10.00", "credits": 2500},
-            "growth": {"usd": "25.00", "credits": 7500},
-            "scale": {"usd": "60.00", "credits": 20000},
+            "mini": {"usd": None, "credits": 250, "ngn": self._ngn(self.NGN_PACK_MINI)},
+            "starter": {"usd": "10.00", "credits": 2500, "ngn": self._ngn(self.NGN_PACK_STARTER)},
+            "growth": {"usd": "25.00", "credits": 7500, "ngn": self._ngn(self.NGN_PACK_GROWTH)},
+            "scale": {"usd": "60.00", "credits": 20000, "ngn": self._ngn(self.NGN_PACK_SCALE)},
         }
 
     @property
