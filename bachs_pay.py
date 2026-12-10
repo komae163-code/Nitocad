@@ -231,9 +231,13 @@ def handle_webhook(raw_body: bytes, headers: Mapping[str, str]) -> str:
         result = _on_invoice_paid(data)
     elif event_type == "collection.succeeded":
         result = _on_collection_succeeded(data)
+    elif event_type == "checkout.completed":
+        result = _on_checkout_completed(data)
     else:
         result = f"ignored:{event_type}"
-    db.mark_bachs_event_processed(event_id)
+    if not result.startswith("ignored:"):
+        # An ignored event stays unmarked, so Bachs can resend it after a fix and it is acted on then.
+        db.mark_bachs_event_processed(event_id)
     logger.info("bachs webhook %s handled: %s", event_type, result)
     return result
 
@@ -354,9 +358,38 @@ def _on_collection_succeeded(data: Mapping[str, Any]) -> str:
     if checkout["kind"] == "pass":
         return _grant_pass(checkout, data)
     charge_id = data.get("charge_id") or checkout["checkout_id"]
-    granted = db.grant_topup_credits(checkout["wallet_address"], int(checkout["credits"]), f"bachs:{charge_id}")
-    db.set_bachs_checkout_status(checkout["checkout_id"], "paid")
+    if not db.claim_bachs_checkout(checkout["checkout_id"]):
+        return f"topup:{checkout['wallet_address']}:{checkout['credits']}:replay"
+    try:
+        granted = db.grant_topup_credits(checkout["wallet_address"], int(checkout["credits"]), f"bachs:{charge_id}")
+    except Exception:
+        db.set_bachs_checkout_status(checkout["checkout_id"], "open")  # let the retry try again
+        raise
     return f"topup:{checkout['wallet_address']}:{checkout['credits']}:{'granted' if granted else 'replay'}"
+
+
+def _on_checkout_completed(data: Mapping[str, Any]) -> str:
+    """Bachs sends checkout.completed when the customer finishes, and the payload says whether a payment
+    was collected. Acting on it means a top-up or pass is granted even when the endpoint is not subscribed
+    to collection.succeeded. The webhook is signed, and the amount and currency are still checked against
+    what this checkout was created for. A later collection.succeeded for the same checkout grants nothing
+    more, because the checkout is claimed once."""
+    checkout = db.get_bachs_checkout(data.get("checkout_id") or "")
+    if checkout is None or checkout["kind"] not in ("topup", "pass"):
+        return "ignored:checkout.completed"
+    if data.get("payment_status") != "paid":
+        return f"ignored:not_paid:{data.get('payment_status')}"
+    charge = data.get("charge") or {}
+    if charge.get("status") not in (None, "succeeded"):
+        return f"ignored:charge_status:{charge.get('status')}"
+    return _on_collection_succeeded({
+        "checkout_id": data.get("checkout_id"),
+        "charge_id": charge.get("id"),
+        "status": "SUCCEEDED",
+        "amount": data.get("amount") or charge.get("amount"),
+        "currency": data.get("currency") or charge.get("currency"),
+        "customer": data.get("customer") or data.get("customer_details") or {},
+    })
 
 
 def _grant_pass(checkout: Mapping[str, Any], data: Mapping[str, Any]) -> str:

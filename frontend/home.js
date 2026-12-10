@@ -142,7 +142,7 @@ export function homeHtml(data) {
     `<div class="home-onb-foot"><button type="button" class="btn btn-primary btn-sm" data-onb-done>Done</button></div></section>`;
 
   const tiers = (data.tiers || []).length ?
-    `<div class="home-tiers" role="radiogroup" aria-label="AI for this design"><span class="home-tiers-lbl">AI</span>${data.tiers.map((t) =>
+    `<div class="home-tiers" role="radiogroup" aria-label="AI for this design">${data.tiers.map((t) =>
       `<button type="button" role="radio" aria-checked="${!!t.on}" class="chip${t.on ? " on" : ""}${t.usable ? "" : " off"}" data-home-tier="${attr(esc, t.id)}"${t.usable ? "" : ' aria-disabled="true"'}>${esc(t.label)}${t.meta ? `<small> ${esc(t.meta)}</small>` : ""}</button>`).join("")}</div>` : "";
 
   const hint = ob.level && LEVEL_HINT[ob.level] ? `<p class="home-hint">${esc(LEVEL_HINT[ob.level])}</p>` : "";

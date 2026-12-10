@@ -111,3 +111,10 @@ API: POST /billing/subscribe and POST /billing/topup take "currency": "USD" (def
 GET /billing/plans returns "ngn" per plan and per pack, and GET /subscription/status returns "ngn_pass".
 Pricing page: a USD or Naira switch. In Naira mode the plan buttons read "Pay for 30 days" and, on a
 running pass, "Extend by 30 days".
+
+## Webhooks
+Boosts and Naira passes are granted from collection.succeeded and also from checkout.completed when its
+payment_status is "paid", with the amount and currency checked against the checkout. Subscribe your Bachs
+endpoint to both events. A checkout is claimed once, so getting both events never grants twice. An ignored
+event is not marked as processed, so resending it from the Bachs Developer portal after a fix will grant it.
+Each handled event is logged as "bachs webhook <type> handled: <result>".

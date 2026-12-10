@@ -301,7 +301,7 @@ def test_ngn_pass_grants_thirty_days_once(ngn, monkeypatch):
     assert "product_cart" not in sent["payload"]
     assert sent["payload"]["pricing"] == {"currency": "NGN", "amount": "30000.00"}
     assert ngn.get_bachs_checkout("chk_pass")["kind"] == "pass"
-    assert _send("collection.succeeded", _paid("chk_pass", "30000.00", "NGN")).split(":")[2] == "granted"
+    assert _send("collection.succeeded", _paid("chk_pass", "30000.00", "NGN")).split(":")[3] == "granted"
     assert ngn.is_subscription_entitled(WALLET)
     assert ngn.get_plan(WALLET) == "pro"
     end = datetime.fromisoformat(ngn.get_subscription(WALLET)["current_period_end"])
@@ -365,3 +365,49 @@ def test_any_paid_pack_unlocks_pro_ai_without_a_subscription(ngn, monkeypatch):
     assert ai_models.allowed_for_plan(ngn.get_ai_plan(WALLET), gpt)
     claude = next(m for m in ai_models.catalogue(bachs_pay.settings) if m.provider == "anthropic")
     assert not ai_models.allowed_for_plan(ngn.get_ai_plan(WALLET), claude)  # Max stays Max
+
+
+# ------------------------------------------------ checkout.completed ------
+
+def _completed(checkout_id, amount, currency="NGN", payment_status="paid", charge_id="ch_c1"):
+    return {
+        "checkout_id": checkout_id, "status": "completed", "mode": "payment",
+        "payment_status": payment_status, "amount": amount, "currency": currency,
+        "customer": {"email": "jane@example.com"},
+        "charge": ({"id": charge_id, "status": "succeeded", "amount": amount, "currency": currency}
+                   if payment_status == "paid" else None),
+    }
+
+
+def test_checkout_completed_grants_a_paid_topup_and_a_later_collection_adds_nothing(ngn, monkeypatch):
+    _fake_post(monkeypatch, "chk_cc")
+    bachs_pay.create_topup_checkout(WALLET, "starter", "https://a/ok", "https://a/no", currency="NGN")
+    assert _send("checkout.completed", _completed("chk_cc", "15000.00")).endswith(":granted")
+    assert ngn.get_credit_balance(WALLET) == 2500
+    assert _send("collection.succeeded", _paid("chk_cc", "15000.00", "NGN", charge_id="ch_c1")).endswith(":replay")
+    assert ngn.get_credit_balance(WALLET) == 2500
+
+
+def test_checkout_completed_without_a_payment_grants_nothing(ngn, monkeypatch):
+    _fake_post(monkeypatch, "chk_free")
+    bachs_pay.create_topup_checkout(WALLET, "starter", "https://a/ok", "https://a/no", currency="NGN")
+    out = _send("checkout.completed", _completed("chk_free", "0", payment_status="no_payment_required"))
+    assert out.startswith("ignored:")
+    assert ngn.get_credit_balance(WALLET) == 0
+
+
+def test_checkout_completed_checks_the_amount_before_granting_a_pass(ngn, monkeypatch):
+    _fake_post(monkeypatch, "chk_cpass")
+    bachs_pay.create_subscription_checkout(WALLET, "pro", "jane@example.com", "https://a", "https://b", "NGN")
+    with pytest.raises(PaymentError):
+        _send("checkout.completed", _completed("chk_cpass", "100.00"))
+    assert not ngn.is_subscription_entitled(WALLET)
+    assert _send("checkout.completed", _completed("chk_cpass", "30000.00")).split(":")[3] == "granted"
+    assert ngn.is_subscription_entitled(WALLET)
+
+
+def test_an_ignored_event_can_be_resent_and_is_then_acted_on(ngn, monkeypatch):
+    assert _send("checkout.completed", _completed("chk_late", "15000.00"), event_id="evt_late").startswith("ignored:")
+    _fake_post(monkeypatch, "chk_late")
+    bachs_pay.create_topup_checkout(WALLET, "starter", "https://a/ok", "https://a/no", currency="NGN")
+    assert _send("checkout.completed", _completed("chk_late", "15000.00"), event_id="evt_late").endswith(":granted")
