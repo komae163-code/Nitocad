@@ -351,3 +351,17 @@ def test_mini_pack_is_naira_only(ngn, monkeypatch):
     monkeypatch.setattr(bachs_pay, "_post", lambda *a, **k: pytest.fail("must not call Bachs"))
     with pytest.raises(PaymentError):
         bachs_pay.create_topup_checkout(WALLET, "mini", "https://a", "https://b")  # USD has no mini
+
+
+def test_any_paid_pack_unlocks_pro_ai_without_a_subscription(ngn, monkeypatch):
+    assert ngn.get_ai_plan(WALLET) == "free"
+    _topup(ngn, monkeypatch, checkout_id="chk_unpaid")  # opened, never paid
+    assert ngn.get_ai_plan(WALLET) == "free"
+    _send("collection.succeeded", _paid("chk_unpaid"))
+    assert ngn.get_ai_plan(WALLET) == "pro"
+    assert ngn.get_plan(WALLET) == "free"  # billing and the weekly allowance are untouched
+    import ai_models
+    gpt = next(m for m in ai_models.catalogue(bachs_pay.settings) if m.provider == "openai")
+    assert ai_models.allowed_for_plan(ngn.get_ai_plan(WALLET), gpt)
+    claude = next(m for m in ai_models.catalogue(bachs_pay.settings) if m.provider == "anthropic")
+    assert not ai_models.allowed_for_plan(ngn.get_ai_plan(WALLET), claude)  # Max stays Max

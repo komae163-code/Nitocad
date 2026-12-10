@@ -245,7 +245,7 @@ def build_router(*, generator, limiter) -> APIRouter:
     async def ai_model_list(wallet: Wallet):
         """The AI choices for the picker, with this account's remaining messages on each tier."""
         uid = _uid(wallet)
-        plan = await run_in_threadpool(db.get_plan, uid)
+        plan = await run_in_threadpool(db.get_ai_plan, uid)
         tiers = []
         for t in ai_models.TIERS:
             limit = ai_models.messages_per_day(settings, t, plan)
@@ -358,7 +358,7 @@ def build_router(*, generator, limiter) -> APIRouter:
         model = ai_models.find(settings, body.model)
         if model is None or not model.available:
             raise HTTPException(status_code=400, detail="That AI is not available yet. Pick another one.")
-        plan = await run_in_threadpool(db.get_plan, uid)
+        plan = await run_in_threadpool(db.get_ai_plan, uid)
         if not ai_models.allowed_for_plan(plan, model):
             raise HTTPException(
                 status_code=403,

@@ -173,6 +173,26 @@ def get_plan(wallet_address: str) -> str:
     return sub["tier"] if sub["tier"] in _PLAN_TIERS else "legacy"
 
 
+def has_paid_topup(wallet_address: str) -> bool:
+    """True once this wallet has bought any credit pack through Bachs, in USD or Naira."""
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT 1 FROM bachs_checkouts WHERE wallet_address = ? AND kind = 'topup' AND status = 'paid' LIMIT 1",
+            (wallet_address.lower(),),
+        ).fetchone()
+    return row is not None
+
+
+def get_ai_plan(wallet_address: str) -> str:
+    """The plan used to decide which AI models and daily message limits a person gets.
+    Anyone who has bought a credit pack gets Pro AI access for good, even without a subscription.
+    Credits, the weekly allowance and billing still follow get_plan, which is unchanged."""
+    plan = get_plan(wallet_address)
+    if plan == "free" and has_paid_topup(wallet_address):
+        return "pro"
+    return plan
+
+
 def ensure_plan_credits(wallet_address: str, now: datetime | None = None) -> None:
     """Grant this wallet's current weekly allowance and today's fallback credits
     if they are not already there. Called before every spend and balance read, so
