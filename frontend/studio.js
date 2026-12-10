@@ -1083,7 +1083,7 @@ function allowanceMsg() {
   const m = S.meter;
   if (m && (m.plan === "pro" || m.plan === "max")) {
     const d = m.resets_at ? new Date(m.resets_at) : null;
-    return "You have used this week's AI allowance." + (m.standard_open ? " Standard still works." : "") + (d && !isNaN(d) ? " It resets " + d.toLocaleDateString() + "." : "");
+    return "You have used this week's AI allowance." + (m.standard_open ? " DeepSeek still works." : "") + (d && !isNaN(d) ? " It resets " + d.toLocaleDateString() + "." : "");
   }
   return "You have used all your credits. Upgrade to keep going.";
 }
@@ -1844,8 +1844,17 @@ $("threadInner").addEventListener("click", (e) => {
 /* The header chip shows how much of the AI allowance is used, as a percent. It never shows a credit count.
    Anything that spends or checks (setBalance) just re-reads the meter. */
 function setBalance(b) { S.balance = b; refreshBalance(); }
+/* The note beside the picker: how many are left today if that is running low, otherwise the credits available. */
+function updateAiNote() {
+  const cur = S.ai && (S.ai.tiers.find((x) => x.models.some((m) => m.id === S.model)) || S.ai.tiers[0]);
+  const low = cur && tierMeta(cur) && tierUsable(cur) ? `Only ${tierMeta(cur)}` : "";
+  const c = S.meter && S.meter.credits != null ? Number(S.meter.credits) : null;
+  $("aiNote").textContent = low || (c != null ? `${c.toLocaleString()} credits` : "");
+}
 function renderMeter() {
   const m = S.meter, chip = $("creditChip"), pct = m && m.used_pct != null ? m.used_pct : null;
+  updateAiNote();
+  if (m && m.credits != null) chip.title = `${Number(m.credits).toLocaleString()} credits available`;
   $("creditNum").textContent = pct == null ? "AI" : pct + "%";
   chip.classList.toggle("low", pct != null && pct >= 90);
   chip.setAttribute("aria-label", pct == null ? "AI usage" : "AI usage " + pct + " percent used");
@@ -2132,8 +2141,8 @@ const DEMO_AI = { plan: "pro", default: "basic:deepseek", tiers: [
   { id: "advanced", label: "Advanced", messages_per_day: null, messages_left: null, models: [{ id: "advanced:claude", label: "Claude", class: "expert", available: true, locked: true, requires_plan: "max" }] }
 ] };
 try { S.model = localStorage.getItem("nitocad_studio_model") || "basic:deepseek"; } catch (e) { S.model = "basic:deepseek"; }
-/* People pick a class, not a provider. Plus holds the Expert model, Advanced the most capable one. */
-const TIER_NAME = { engine: "No AI", basic: "Standard", plus: "Expert", advanced: "Expert Max" };
+/* The picker names the real model: DeepSeek, GPT and Claude. */
+const TIER_NAME = { engine: "No AI", basic: "DeepSeek", plus: "GPT", advanced: "Claude" };
 const tierName = (t) => TIER_NAME[t.id] || t.label;
 const modelOk = (t, m) => !!m && m.available && !m.locked && (t.id !== "plus" || m.class !== "standard");
 const pickModel = (t) => t.models.find((m) => modelOk(t, m));
@@ -2176,7 +2185,7 @@ function renderAiBar() {
     const meta = tierMeta(t);
     return `<li role="option" tabindex="${ok ? 0 : -1}" data-tier="${esc(t.id)}" aria-selected="${on}" ${ok ? "" : 'aria-disabled="true"'} class="${on ? "on" : ""}${ok ? "" : " off"}"><span>${esc(tierName(t))}</span><small>${esc(meta)}</small></li>`;
   }).join("");
-  $("aiNote").textContent = tierMeta(cur) && tierUsable(cur) ? `Only ${tierMeta(cur)}` : "";
+  updateAiNote();
   if ($("main").classList.contains("is-home")) renderThread();     // Home shows the same AI choices
 }
 function tierMenu(open) {

@@ -234,6 +234,7 @@ def handle_webhook(raw_body: bytes, headers: Mapping[str, str]) -> str:
     else:
         result = f"ignored:{event_type}"
     db.mark_bachs_event_processed(event_id)
+    logger.info("bachs webhook %s handled: %s", event_type, result)
     return result
 
 

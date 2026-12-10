@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pricing | NitoCAD</title>
-<meta name="description" content="NitoCAD plans: start free, or subscribe to Pro or Max for unlimited projects, Expert AI and every export format, including STEP, IGES, DXF and PDF.">
+<meta name="description" content="NitoCAD plans: start free, or subscribe to Pro or Max for unlimited projects, GPT and every export format, including STEP, IGES, DXF and PDF.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -98,14 +98,14 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NitoCAD">
 <meta property="og:title" content="Pricing | NitoCAD">
-<meta property="og:description" content="NitoCAD plans: start free, or subscribe to Pro or Max for unlimited projects, Expert AI and every export format, including STEP, IGES, DXF and PDF.">
+<meta property="og:description" content="NitoCAD plans: start free, or subscribe to Pro or Max for unlimited projects, GPT and every export format, including STEP, IGES, DXF and PDF.">
 <meta property="og:url" content="https://nitocad.vercel.app/pricing.html">
 <meta property="og:image" content="https://nitocad.vercel.app/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Pricing | NitoCAD">
-<meta name="twitter:description" content="NitoCAD plans: start free, or subscribe to Pro or Max for unlimited projects, Expert AI and every export format, including STEP, IGES, DXF and PDF.">
+<meta name="twitter:description" content="NitoCAD plans: start free, or subscribe to Pro or Max for unlimited projects, GPT and every export format, including STEP, IGES, DXF and PDF.">
 <meta name="twitter:image" content="https://nitocad.vercel.app/og-image.png">
 <!-- seo:end -->
 <script defer src="/_vercel/insights/script.js"></script>
@@ -141,7 +141,7 @@
         <p>Try NitoCAD on a real part before you commit.</p>
         <ul>
           <li>A starter allowance of AI generations, valid for 90 days</li>
-          <li>Standard AI</li>
+          <li>DeepSeek AI</li>
           <li>Free STL preview before you pay</li>
           <li>Every export format</li>
         </ul>
@@ -157,9 +157,9 @@
         <p>For engineers who design in NitoCAD every week.</p>
         <ul>
           <li>Unlimited chats and projects</li>
-          <li>Standard and Expert AI</li>
+          <li>DeepSeek and GPT</li>
           <li>An AI allowance that resets every week</li>
-          <li>When Expert use reaches the allowance, Standard keeps working</li>
+          <li>When GPT use reaches the allowance, DeepSeek keeps working</li>
         </ul>
         <div class="meterbox" data-meter="pro" hidden></div>
         <div class="status" data-status="pro"></div>
@@ -172,9 +172,9 @@
         <p>For heavy daily use and the hardest designs.</p>
         <ul>
           <li>Everything in Pro</li>
-          <li>Our most capable Expert model</li>
+          <li>Claude, our most capable model</li>
           <li>A weekly allowance about five times larger than Pro's</li>
-          <li>Standard keeps working when the allowance is used</li>
+          <li>DeepSeek keeps working when the allowance is used</li>
         </ul>
         <div class="meterbox" data-meter="max" hidden></div>
         <div class="status" data-status="max"></div>
@@ -193,8 +193,8 @@
         <tbody>
           <tr><td>Price</td><td>$0</td><td class="pro"><span class="cur">$</span><span data-usd="pro">20</span> <span class="per2">/ month</span></td><td class="max"><span class="cur">$</span><span data-usd="max">80</span> <span class="per2">/ month</span></td></tr>
           <tr><td>AI generation</td><td>Starter allowance</td><td class="pro">Included, resets weekly</td><td class="max">Included, about 5x Pro, resets weekly</td></tr>
-          <tr><td>AI model intelligence</td><td>Standard</td><td class="pro">Standard and Expert</td><td class="max">Standard and our most capable Expert</td></tr>
-          <tr><td>When the allowance is used up</td><td>Add a boost</td><td class="pro">Standard keeps working</td><td class="max">Standard keeps working</td></tr>
+          <tr><td>AI model intelligence</td><td>DeepSeek</td><td class="pro">DeepSeek and GPT</td><td class="max">DeepSeek, GPT and Claude</td></tr>
+          <tr><td>When the allowance is used up</td><td>Add a boost</td><td class="pro">DeepSeek keeps working</td><td class="max">DeepSeek keeps working</td></tr>
           <tr><td>Chats and projects</td><td>Up to 200</td><td class="pro">Unlimited</td><td class="max">Unlimited</td></tr>
           <tr><td>Free STL preview before you pay</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
           <tr><td>B-rep solid models</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
@@ -208,7 +208,7 @@
     <p class="fine">AI generation is the one metered part. Your allowance shows as a usage bar in your account and resets every week. Everything else in the table is not counted.</p>
 
     <h2 class="section">Need more AI usage?</h2>
-    <p class="fine">A boost adds AI usage on top of your plan and never expires. It does not unlock Expert models, which follow your plan. Prefer to pay in BOT? Buy usage inside <a href="studio.html">Workspace</a>.</p>
+    <p class="fine">A boost adds AI usage on top of your plan and never expires. Buying any boost also unlocks GPT for your account, even without a plan. Prefer to pay in BOT? Buy usage inside <a href="studio.html">Workspace</a>.</p>
     <div class="packs" id="packs"></div>
 
     <h2 class="section">Questions</h2>
@@ -361,7 +361,7 @@
     }
     if (m.used_pct >= 100 && m.standard_open) {
       var note = document.createElement("div");
-      note.textContent = "Standard AI is still available.";
+      note.textContent = "DeepSeek is still available.";
       host.appendChild(note);
     }
     host.hidden = false;
@@ -381,6 +381,17 @@
       b.disabled = true;
       b.textContent = same ? "Current plan" : "Plan changes coming soon";
     });
+  }
+
+  /* Credits you can spend now, including any boost you bought. */
+  function showCredits(plan, m) {
+    if (m.credits === null || m.credits === undefined) return;
+    var host = $('[data-meter="' + plan + '"]');
+    if (!host) return;
+    var line = document.createElement("div");
+    line.textContent = "Credits available: " + Number(m.credits).toLocaleString();
+    host.appendChild(line);
+    host.hidden = false;
   }
 
   /* ---- the signed-in account's plan ---- */
@@ -407,7 +418,7 @@
         }
       }
       fetch(API + "/billing/usage", { headers: Auth.authHeader() }).then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (m) { if (m) showMeter(plan, m); }).catch(function () {});
+        .then(function (m) { if (m) { showMeter(plan, m); showCredits(plan, m); } }).catch(function () {});
       state.sub = st.subscribed ? { plan: plan, ngnPass: !!st.ngn_pass } : null;
       applySubLock();
     }).catch(function () {});

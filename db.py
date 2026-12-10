@@ -424,7 +424,8 @@ def get_ai_usage_meter(wallet_address: str) -> dict[str, Any]:
         _ledger.balance(wallet)["total"] > 0
         or (plan in _PLAN_TIERS and _ledger.balance(wallet, pool="fallback")["total"] > 0)
     )
-    return {"plan": plan, "used_pct": used_pct, "resets_at": u["resets_at"], "standard_open": standard_open}
+    return {"plan": plan, "used_pct": used_pct, "resets_at": u["resets_at"], "standard_open": standard_open,
+            "credits": get_spendable_credits(wallet)}
 
 
 def grant_topup_credits(wallet_address: str, credits: int, payment_ref: str) -> bool:

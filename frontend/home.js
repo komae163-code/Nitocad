@@ -2,7 +2,7 @@
    Pure functions only, no DOM and no network, so every line of it is tested with node.
    studio.js passes in what it knows (chats, AI tiers, name) and puts the returned HTML into the thread.
 
-   Home shows only what the app really has: the AI classes (Standard, Expert, ...) rather than provider names, the person's real
+   Home shows only what the app really has: the AI classes (DeepSeek, GPT, Claude) rather than provider names, the person's real
    recent designs, and the examples and tools that exist. It invents no credit balance: usage and plans live where they already do. */
 
 export const FIELDS = [
