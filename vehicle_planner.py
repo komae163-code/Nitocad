@@ -33,11 +33,12 @@ from typing import Any, Callable
 import job_progress as JP
 import spec_library as SL
 import vehicle_decompose as VD
+import vehicle_dims as VDIM
 import vehicle_spec as VS
 
 LLM = Callable[[list[dict[str, str]]], str]
 MAX_DESCRIPTION = 2000
-MAX_EXAMPLE_CHARS = 12000      # the shipped car is about 9.3k; an example longer than this is left out of the prompt
+MAX_EXAMPLE_CHARS = 16000      # the shipped car is about 13.5k (curved body, mounts, layouts); a longer example is left out of the prompt
 # Overall wall-clock budget for one plan (all attempts). The browser gives up at 170 s, so stay well under it.
 DEFAULT_TIME_BUDGET_S = 120.0
 # A retry is only started if at least this many seconds are left, since one model call can take that long.
@@ -67,9 +68,12 @@ A component is one of:
   Use the first two for anything that carries load or must fit.
 ids are lowercase snake_case. Name parts in full words: side as _left or _right (never _l or _r), corners as front_left (never fl, fr, rl, rr), a number before the side (side_glazing_1_left), and no prefix repeated on every part of a group. A part needs `position` OR `mate` OR `between`, never two.
 BUILD IN PARTS, NEVER IN ONE GO. The person will pull the vehicle apart, weigh it and draw it, so every system is its own set of parts:
-  * body: separate thin panels (floor, side panels, roof, hood, doors, bumpers), never one solid block. For a car, van
-    or small truck place the "car_body" module once (it makes 23 panels, set wheelbase, wheel_dia, track and tyre_w to
-    match the wheels). Any other body written as a convex polygon or rectangle extrude is hollowed automatically to a
+  * body: for a car, van, SUV or pickup place the "shaped_car_body" module once (a curved hollow skin with four doors),
+    or "shaped_coupe_body" for a sports car, supercar or coupe (two doors). Set wheelbase, wheel_dia, track and tyre_w to
+    match the wheels and belt_z above wheel_dia + 80. The older flat "car_body" module is only for plans that already use it.
+    The engine layout is the example's "lay" value: 0 engine in front, 1 engine behind the seats and ahead of the rear axle.
+    Never keep an example's sizes when the request names a make, a style or a size: use the real sizes given in the
+    request (a line starting REAL SIZE TO MATCH), and size the wheels to match. Any other body written as a convex polygon or rectangle extrude is hollowed automatically to a
     2 to 3 mm wall, but it is still one part, so split what must come apart (doors, hatches, covers) into their own parts.
   * wheels: tyre + hub + axle + bearings, one axle per axis. Every wheeled road vehicle (car, truck, bicycle, cart, wheelbarrow, bin)
     must have a tyre part for each wheel, named like wheel_front_left_tyre; only rail or tracked vehicles have none. Exhaust, fuel tank, battery and seats are separate parts.
@@ -147,7 +151,8 @@ def _feedback_message(errors: list[str]) -> str:
 
 def _run_loop(messages: list[dict[str, str]], llm: LLM, cat: dict[str, dict[str, Any]], module_dir: Path | None,
               max_attempts: int, time_budget_s: float | None = DEFAULT_TIME_BUDGET_S,
-              clock: Callable[[], float] | None = None, request: str | None = None) -> tuple[dict[str, Any] | None, list[dict[str, Any]], list[str], bool]:
+              clock: Callable[[], float] | None = None, request: str | None = None,
+              target: dict[str, Any] | None = None) -> tuple[dict[str, Any] | None, list[dict[str, Any]], list[str], bool]:
     """Ask, parse, validate, and send the exact errors back until a spec is valid, attempts run out, or the time
     budget leaves too little for another try. The last value is True when the budget ended the loop.
     One model call is still bounded only by the model's own timeout (AI_TIMEOUT_SECONDS)."""
@@ -180,6 +185,8 @@ def _run_loop(messages: list[dict[str, str]], llm: LLM, cat: dict[str, dict[str,
             history.append({"attempt": attempt, "errors": last_errors})
             messages.append({"role": "user", "content": _feedback_message(last_errors)})
             continue
+        if target:                  # the real sizes are applied to the plan, whatever sizes the model wrote
+            spec, _changed, _notes = VDIM.apply_target(spec, target)
         JP.step("Checking the plan: sizes, fits and overlaps")
         ex = VS.expand_vehicle(spec, None, cat, module_dir)
         if not ex["ok"]:
@@ -191,6 +198,9 @@ def _run_loop(messages: list[dict[str, str]], llm: LLM, cat: dict[str, dict[str,
         if request is not None:            # a brand-new plan must be split into parts (vehicle_decompose); edits are not
             bad_checks += [{"name": "split into parts", "status": "fail", "detail": d}
                            for d in VD.coarse_issues(spec, ex, request)]
+        if target:
+            bad_checks += [{"name": "size", "status": "fail", "detail": d}
+                           for d in VDIM.size_issues(spec, VDIM.stored_target(spec) or target)]
         best = {"spec": spec, "expanded": ex, "bad_checks": bad_checks}
         history.append({"attempt": attempt, "errors": [], "failed_checks": [c["name"] for c in bad_checks]})
         if not bad_checks:
@@ -204,16 +214,18 @@ def plan_vehicle(description: str, llm: LLM, library: SL.SpecLibrary, *, max_att
                  catalog: dict[str, dict[str, Any]] | None = None, module_dir: Path | None = None,
                  k_examples: int = 2, save_candidate: bool = True,
                  time_budget_s: float | None = DEFAULT_TIME_BUDGET_S,
-                 clock: Callable[[], float] | None = None) -> dict[str, Any]:
+                 clock: Callable[[], float] | None = None, target: dict[str, Any] | None = None) -> dict[str, Any]:
+    """`target` (vehicle_dims.target_for) holds the real sizes the request asks for. It is put in the prompt, applied to
+    every plan the model returns, and checked, so a named make or a typed length is never lost on the way."""
     if not isinstance(description, str) or not 3 <= len(description.strip()) <= MAX_DESCRIPTION:
         return {"ok": False, "errors": [f"description must be 3 to {MAX_DESCRIPTION} characters"], "attempts": 0}
     if not callable(llm):
         return {"ok": False, "errors": ["llm must be a function"], "attempts": 0}
     max_attempts = max(1, min(int(max_attempts), 6))
     cat = catalog if catalog is not None else VS._default_catalog()
-    messages, used = build_messages(description.strip(), library, cat, module_dir, k_examples)
+    messages, used = build_messages(description.strip() + VDIM.prompt_line(target), library, cat, module_dir, k_examples)
     best, history, last_errors, timed_out = _run_loop(messages, llm, cat, module_dir, max_attempts, time_budget_s, clock,
-                                                      request=description.strip())
+                                                      request=description.strip(), target=target)
 
     if best is None:
         library.record_failure(description, last_errors)

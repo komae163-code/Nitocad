@@ -237,3 +237,39 @@ def test_a_fix_that_deletes_a_part_is_never_accepted_even_if_the_checklist_looks
     rep = VI.inspect_vehicle({"name": "car", "wing": True}, expand=expand, bbox_fn=bbox, kind="car",
                              revise_fn=lambda v, instr: {**v, "wing": False})    # "fixes" the floating wing by deleting it
     assert not rep["changed"] and rep["vspec"]["wing"] is True and any(f["code"] == "floating" for f in rep["findings"])
+
+
+# ------------------------------------------------------------------------------------------------ a hollow skin and own-side names
+def _fbox(name, lo, hi):
+    return {"name": name, "part_type": "box", "parameters": {"_b": (*lo, *hi)}, "position": [0, 0, 0], "rotation": [0, 0, 0]}
+
+
+def _bb(p):
+    return p["parameters"]["_b"]
+
+
+def test_a_hollow_skin_does_not_hold_up_what_is_inside_it():
+    skin = _fbox("exterior_skin", (-2000, -900, 100), (2000, 900, 800))
+    floor = _fbox("exterior_floor", (-2000, -800, 100), (1000, 800, 104))
+    door = _fbox("exterior_door_front_left", (0, 900, 200), (900, 906, 700))               # a panel of the body itself
+    seat = _fbox("seat_base_left", (0, 100, 300), (400, 500, 420))                          # inside the shell, on nothing
+    found = VI.check_geometry([skin, floor, door, seat], _bb, kind="car")
+    floating = [f for f in found if f["code"] == "floating"]
+    assert floating and "seat_base_left" in floating[0]["detail"] and "exterior_door_front_left" not in floating[0]["detail"]
+    post = _fbox("seat_post_left", (200, 290, 104), (240, 330, 300))                        # a post to the floor and the seat
+    ok = VI.check_geometry([skin, floor, door, seat, post], _bb, kind="car")
+    assert [f for f in ok if f["code"] == "floating"] == []
+
+
+def test_a_wheels_own_left_and_right_bearings_are_not_a_symmetry_fault():
+    parts = [_fbox("wheel_front_left_bearing_left", (0, 700, 0), (10, 712, 30)),
+             _fbox("wheel_front_right_bearing_left", (0, -690, 0), (10, -678, 30))]
+    assert [f for f in VI.check_geometry(parts, _bb, kind="car") if f["code"] == "symmetry"] == []
+
+
+def test_the_size_check_does_not_change_the_tolerance_of_later_checks():
+    body = _fbox("body", (-2390, -1015, 110), (2390, 1015, 1136))
+    t = {"label": "x", "length": 4780, "width": 2030, "height": 1136}
+    a = [f["code"] for f in VI.check_geometry([body], _bb, kind="car", target=t)]
+    b = [f["code"] for f in VI.check_geometry([body], _bb, kind="car")]
+    assert a == b

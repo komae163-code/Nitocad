@@ -16,6 +16,7 @@ UNVERIFIED in the environment this was written in (no CadQuery kernel); covered 
 tests/test_standard_parts.py where cadquery is installed.
 """
 import math
+import re
 
 import cadquery as cq
 
@@ -66,14 +67,20 @@ def generate_fastener(params: dict) -> cq.Workplane:
 
 def generate_std_bearing(params: dict) -> cq.Workplane:
     """
-    ISO 15 deep-groove ball bearing, envelope geometry (outer ring, inner ring and
-    balls are not separated: one ring of the catalog bore, outer diameter and width).
+    ISO 15 deep-groove ball bearing: the catalog bore, outside diameter and width, with raceway grooves,
+    balls and a cage (typical ball size and count, since ISO 15 does not give them), fused into one solid.
 
     Expected params:
     - designation: bearing number, e.g. "6205" or "608" (suffixes like -2RS are ignored)
+    - detail: "detailed" (default) or "envelope" (the plain ring of the old template)
+    - seals: true for a flat seal disc on each side; a designation ending -2RS or -2RS1 turns this on too
     """
     spec = lookup_bearing(params.get("designation", "6205"))
-    return (cq.Workplane("XY").circle(spec["D"] / 2).circle(spec["d"] / 2).extrude(spec["B"]))
+    from .bearings import bearing_from_sizes
+    opts = dict(params)
+    if "seals" not in opts and re.search(r"2RS", str(params.get("designation", "")).upper()):
+        opts["seals"] = True
+    return bearing_from_sizes(spec["d"], spec["D"], spec["B"], opts)
 
 
 def generate_key(params: dict) -> cq.Workplane:

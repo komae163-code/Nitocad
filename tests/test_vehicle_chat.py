@@ -200,7 +200,9 @@ def test_a_new_vehicle_replaces_the_current_one():
 
 
 # ---------------------------------------------------------------- placing mated parts
-def test_mated_parts_need_the_kernel_or_a_box_function():
+def test_mated_parts_need_the_kernel_or_a_box_function(monkeypatch):
+    import vehicle_build
+    monkeypatch.setattr(vehicle_build, "kernel_bbox_fn", lambda: None)       # whatever is installed on this machine
     r = VC.to_chat_spec(example("loco_0_4_0_core"), bbox_fn=None)
     assert not r["ok"] and "CAD kernel" in r["errors"][0]
 
@@ -679,7 +681,7 @@ def test_the_questions_come_as_one_card_and_any_reply_to_it_builds():
     try:
         history = [{"role": "user", "content": "I want to build a car"}]
         card = _ask(history)
-        assert [c["question"] for c in card.choices] == ["What kind of car?", "How big is it?", "Should the inside be modelled too?"]
+        assert [c["question"] for c in card.choices] == ["What kind of car?", "Should the inside be modelled too?"]
         history += [{"role": "assistant", "content": card.reply}, {"role": "user", "content": "A Lambo"}]
         assert _ask(history).intent == "build"                  # one typed word answers the card; the rest are defaults
     finally:

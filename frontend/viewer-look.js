@@ -21,12 +21,24 @@ const EDGE_ANGLE = 30;              // degrees: sharper corners than this get an
 
 /* First match wins, so "stainless steel" is not mistaken for plain steel and "ABS" is not found inside other words. */
 const FINISHES = [
+  [/rubber|o-?ring|viton|\bnbr\b|silicone|gasket|\bseal\b/i, { color: 0x1c1d1f, metalness: 0.0, roughness: 0.85 }],
+  [/black[ ,-]*(?:plastic|abs|nylon|pom|delrin)|(?:plastic|abs|nylon|pom|delrin)[ ,-]*black/i, { color: 0x24262a, metalness: 0.0, roughness: 0.5 }],
+  [/blue[ ,-]*(?:paint|painted|coat|coated|enamel|powder[ -]?coat(?:ed)?)|(?:paint|painted|coat|coated|enamel|powder[ -]?coat(?:ed)?)[ ,-]*blue/i, { color: 0x1f4fd8, metalness: 0.1, roughness: 0.42 }],
+  [/red[ ,-]*(?:paint|painted|coat|coated|enamel|powder[ -]?coat(?:ed)?)|(?:paint|painted|coat|coated|enamel|powder[ -]?coat(?:ed)?)[ ,-]*red/i, { color: 0xc4251d, metalness: 0.1, roughness: 0.42 }],
+  [/yellow[ ,-]*(?:paint|painted|coat|coated|enamel|powder[ -]?coat(?:ed)?)|(?:paint|painted|coat|coated|enamel|powder[ -]?coat(?:ed)?)[ ,-]*yellow/i, { color: 0xe6b422, metalness: 0.1, roughness: 0.45 }],
+  [/green[ ,-]*(?:paint|painted|coat|coated|enamel|powder[ -]?coat(?:ed)?)|(?:paint|painted|coat|coated|enamel|powder[ -]?coat(?:ed)?)[ ,-]*green/i, { color: 0x2e8b57, metalness: 0.1, roughness: 0.45 }],
+  [/orange[ ,-]*(?:paint|painted|coat|coated|enamel|powder[ -]?coat(?:ed)?)|(?:paint|painted|coat|coated|enamel|powder[ -]?coat(?:ed)?)[ ,-]*orange/i, { color: 0xe67e22, metalness: 0.1, roughness: 0.45 }],
+  [/white[ ,-]*(?:paint|painted|coat|coated|enamel|powder[ -]?coat(?:ed)?)|(?:paint|painted|coat|coated|enamel|powder[ -]?coat(?:ed)?)[ ,-]*white/i, { color: 0xf0f1f2, metalness: 0.05, roughness: 0.5 }],
+  [/black[ ,-]*(?:paint|painted|coat|coated|enamel|powder[ -]?coat(?:ed)?)|(?:paint|painted|coat|coated|enamel|powder[ -]?coat(?:ed)?)[ ,-]*black/i, { color: 0x1b1d20, metalness: 0.1, roughness: 0.5 }],
+  [/chrome|chromed|nickel/i, { color: 0xdfe3e8, metalness: 1.0, roughness: 0.1 }],
+  [/zinc|galvani[sz]ed/i, { color: 0xaeb4ba, metalness: 0.85, roughness: 0.38 }],
   [/stainless|inox|316|304/i, { color: 0xb4b9bf, metalness: 0.9, roughness: 0.3 }],
   [/titanium/i, { color: 0x9a9fa5, metalness: 0.85, roughness: 0.36 }],
   [/brass|bronze/i, { color: 0xc9a45c, metalness: 0.9, roughness: 0.3 }],
   [/copper/i, { color: 0xb87333, metalness: 0.92, roughness: 0.27 }],
+  [/cast[ -]?iron|gr[ae]y iron/i, { color: 0x6f757b, metalness: 0.8, roughness: 0.5 }],
   [/steel|iron/i, { color: 0x8d949c, metalness: 0.88, roughness: 0.34 }],
-  [/\b(abs|pla|petg|nylon|pom|delrin|acetal|polycarbonate|resin|plastic)\b/i, { color: 0xe3e5e8, metalness: 0, roughness: 0.55 }],
+  [/\b(?:abs|pla|petg|nylon|pom|delrin|acetal|polycarbonate|resin|plastic)\b/i, { color: 0xe3e5e8, metalness: 0.0, roughness: 0.55 }],
 ];
 const ALUMINUM = { color: 0xcdd1d7, metalness: 0.85, roughness: 0.36 };
 

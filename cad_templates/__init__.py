@@ -25,9 +25,12 @@ from .shipping_crate import generate_shipping_crate
 from .fasteners import generate_hex_bolt, generate_socket_cap_screw, generate_hex_nut
 from .building_part import generate_building
 from .feature_tree_part import generate_feature_tree
+from .tapered_tray import generate_tapered_tray
+from .bearings import generate_pillow_block
 from .standard_parts import generate_fastener, generate_asme_flange, generate_key, generate_o_ring, generate_std_bearing
 
 TEMPLATES = {
+    "tapered_tray": generate_tapered_tray,
     # Basic parts
     "motor_mount": generate_motor_mount,
     "l_bracket": generate_l_bracket,
@@ -108,6 +111,7 @@ TEMPLATES = {
     # Standard parts from dimension tables (standards_data.py): one template per family
     "fastener": generate_fastener,
     "std_bearing": generate_std_bearing,
+    "pillow_block": generate_pillow_block,
     "key": generate_key,
     "asme_flange": generate_asme_flange,
     "o_ring": generate_o_ring,

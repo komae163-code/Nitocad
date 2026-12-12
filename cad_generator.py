@@ -642,12 +642,23 @@ class CADGenerator:
                             part_name="assembly",
                             parts=parts,
                             bom=bom,
+                            part_materials=self._part_materials_from_bom(bom),
                         )
                     )
         except Exception as exc:  # noqa: BLE001
             raise GenerationError(f"Assembly export failed: {exc}") from exc
 
         return export_paths
+
+    @staticmethod
+    def _part_materials_from_bom(bom: dict | None) -> dict[str, str]:
+        """{part name: material} from a parts list, for the finishes in a GLB."""
+        out: dict[str, str] = {}
+        for row in (bom or {}).get("rows", []):
+            if row.get("material"):
+                for name in row.get("names", []):
+                    out[name] = row["material"]
+        return out
 
     def _stored_assembly_spec(self, job: dict) -> list[dict]:
         """The parts list for a stored assembly job. New jobs carry it in their
@@ -785,7 +796,7 @@ class CADGenerator:
                 # An interface-driven assembly: re-resolved from its stored, resolved spec.
                 assembly, _resolved, _report = self._resolve_and_build_assembly(stored_params["assembly"])
                 bom = None
-                if resolved_fmt in ("dxf", "pdf"):   # only drawings carry the parts list
+                if resolved_fmt in ("dxf", "pdf", "glb"):   # drawings carry the parts list, a GLB its finishes
                     placed = [{"name": q["id"], "part_type": q["part_type"], "parameters": q["parameters"]}
                               for q in _resolved.resolved_spec()["parts"]]
                     bom = ((self._assembly_checks(assembly, placed, check_floating=True)) or {}).get("bom")
@@ -797,7 +808,7 @@ class CADGenerator:
             except Exception as exc:  # noqa: BLE001
                 raise AssemblyError(f"Assembly construction failed: {exc}") from exc
             bom = None
-            if resolved_fmt in ("dxf", "pdf"):
+            if resolved_fmt in ("dxf", "pdf", "glb"):
                 bom = ((self._assembly_checks(assembly, spec, check_floating=False)) or {}).get("bom")
             paths = self._export_assembly(assembly, base_name, [resolved_fmt], bom=bom)
             return paths[resolved_fmt], part_type

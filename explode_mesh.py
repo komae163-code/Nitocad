@@ -113,3 +113,15 @@ def kernel_part_meshes(parts_spec: list[dict[str, Any]]) -> tuple[dict[str, tupl
         meshes = tess(4.0)
         notes.append("shown in a coarser mesh to keep it light")
     return meshes, notes
+
+
+def attach_materials(out: dict, parts_spec: Iterable[dict]) -> dict:
+    """Add each part's material text to the viewer JSON, so the viewer can give it the matching finish
+    (metal, paint, rubber) and the assembly panel can name it. A part with no material gets no key."""
+    mats = {str(p.get("name")): str(p["material"]) for p in parts_spec or []
+            if isinstance(p, dict) and p.get("name") is not None and isinstance(p.get("material"), str) and p["material"].strip()}
+    for q in out.get("parts", []) or []:
+        m = mats.get(str(q.get("name")))
+        if m:
+            q["material"] = m[:120]
+    return out

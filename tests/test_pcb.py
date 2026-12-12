@@ -372,3 +372,102 @@ class BlockLibraryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UsbcPadNamingTests(unittest.TestCase):
+    """The USB-C block must work with every pad-naming scheme KiCad's library has used.
+    Synthetic footprints (approximate geometry) - these test the pin-map logic, not footprint accuracy."""
+    SPEC = {"title": "usb", "blocks": [
+        {"id": "pwr", "type": "power_in_usbc", "params": {}, "nets": {"VBUS": "VBUS", "GND": "GND"}}]}
+
+    def _lib(self, root, names):
+        d = Path(root) / "Connector_USB.pretty"
+        d.mkdir(parents=True, exist_ok=True)
+        pads = "\n ".join(
+            f'(pad "{n}" smd rect (at {i * 0.5 - 4} -3.7) (size 0.3 1.15) (layers "F.Cu" "F.Paste" "F.Mask"))'
+            for i, n in enumerate(names))
+        (d / "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal.kicad_mod").write_text(
+            f'(footprint "x" (version 20221018) (layer "F.Cu")\n {pads}\n'
+            ' (fp_rect (start -5.3 -4.8) (end 5.3 4.2) (layer "F.CrtYd")))\n')
+
+    def _compose(self, names):
+        import os
+        from pcb.compose import compose
+        with tempfile.TemporaryDirectory() as d:
+            self._lib(d, names)
+            old = os.environ.get("PCB_FOOTPRINT_DIR")
+            os.environ["PCB_FOOTPRINT_DIR"] = d
+            try:
+                return compose(self.SPEC)
+            finally:
+                if old is None:
+                    os.environ.pop("PCB_FOOTPRINT_DIR", None)
+                else:
+                    os.environ["PCB_FOOTPRINT_DIR"] = old
+
+    def _jpins(self, design):
+        return next(c for c in design.components if c.ref.startswith("J")).pin_nets
+
+    def test_split_pads_with_sh_shield(self):
+        names = ["A1", "A4", "A5", "A6", "A7", "A8", "A9", "A12", "B1", "B4", "B5", "B6", "B7", "B8", "B9", "B12",
+                 "SH", "SH", "SH", "SH"]
+        pins = self._jpins(self._compose(names))
+        for n in ("A1", "A12", "B1", "B12", "SH"):
+            self.assertEqual(pins[n], "GND")
+        for n in ("A4", "A9", "B4", "B9"):
+            self.assertEqual(pins[n], "VBUS")
+        self.assertNotEqual(pins["A5"], pins["B5"])
+        self.assertNotIn("A6", pins)
+
+    def test_split_pads_with_s1_shield(self):
+        names = ["A1", "A4", "A5", "A9", "A12", "B1", "B4", "B5", "B9", "B12", "S1"]
+        pins = self._jpins(self._compose(names))
+        self.assertEqual(pins["S1"], "GND")
+        self.assertEqual(pins["B9"], "VBUS")
+
+    def test_merged_pads_still_work(self):
+        names = ["A1B12", "B1A12", "A4B9", "B4A9", "A5", "B5", "S1"]
+        pins = self._jpins(self._compose(names))
+        self.assertEqual(pins["A1B12"], "GND")
+        self.assertEqual(pins["A4B9"], "VBUS")
+
+    def test_unrecognised_pads_give_a_clear_error(self):
+        from pcb.compose import SpecError
+        with self.assertRaises(SpecError) as cm:
+            self._compose(["P1", "P2", "P3"])
+        self.assertIn("not recognised", " ".join(cm.exception.errors))
+
+
+class UsbcFinePitchRoutingTests(unittest.TestCase):
+    """Real GCT USB4105 pad geometry (0.3 mm CC pads on a 0.5 mm pitch, overlapping A1/B12 GND pads).
+    Positions copied from KiCad's footprint; the file is a synthetic stand-in written here."""
+    PADS = [("A1", -3.2, 0.6), ("A4", -2.4, 0.6), ("A5", -1.25, 0.3), ("A6", -0.25, 0.3), ("A7", 0.25, 0.3),
+            ("A8", 1.25, 0.3), ("A9", 2.4, 0.6), ("A12", 3.2, 0.6), ("B1", 3.2, 0.6), ("B4", 2.4, 0.6),
+            ("B5", 1.75, 0.3), ("B6", 0.75, 0.3), ("B7", -0.75, 0.3), ("B8", -1.75, 0.3), ("B9", -2.4, 0.6),
+            ("B12", -3.2, 0.6)]
+
+    def test_usbc_board_routes_and_passes_drc_lite(self):
+        import os
+        spec = plan("USB-C powered board with a 3.3 V regulator, an I2C sensor header and a status LED").spec
+        with tempfile.TemporaryDirectory() as d:
+            lib = Path(d) / "Connector_USB.pretty"
+            lib.mkdir()
+            pads = "\n ".join(
+                f'(pad "{n}" smd roundrect (at {x} -3.68) (size {w} 1.15) (layers "F.Cu" "F.Paste" "F.Mask"))'
+                for n, x, w in self.PADS)
+            pads += ('\n (pad "SH" thru_hole oval (at -4.32 -3.1) (size 1 2.1) (drill 0.6) (layers "*.Cu" "*.Mask"))'
+                     '\n (pad "SH" thru_hole oval (at 4.32 -3.1) (size 1 2.1) (drill 0.6) (layers "*.Cu" "*.Mask"))')
+            (lib / "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal.kicad_mod").write_text(
+                f'(footprint "x" (version 20221018) (layer "F.Cu")\n {pads}\n'
+                ' (fp_rect (start -5.32 -4.76) (end 5.32 4.18) (layer "F.CrtYd")))\n')
+            old = os.environ.get("PCB_FOOTPRINT_DIR")
+            os.environ["PCB_FOOTPRINT_DIR"] = d
+            try:
+                report = build_board(spec, Path(d) / "out", run_kicad=False)
+            finally:
+                if old is None:
+                    os.environ.pop("PCB_FOOTPRINT_DIR", None)
+                else:
+                    os.environ["PCB_FOOTPRINT_DIR"] = old
+        self.assertTrue(report["routed"], report["stages"]["route"])
+        self.assertTrue(report["ok"], report["stages"]["drc_lite"])

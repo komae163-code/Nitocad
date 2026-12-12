@@ -36,6 +36,7 @@ from typing import Any, Callable
 
 import spec_library as SL
 import vehicle_planner as VP
+import vehicle_dims as VDIM
 import vehicle_spec as VS
 
 ROOT = Path(__file__).resolve().parent
@@ -647,12 +648,12 @@ _SCOPE: dict[str, dict[str, Any]] = {
     "helicopter": {"start": "the body and tail first, then the rotor, then the engine inside", "q": [
         ("How big is it?", ["RC model, about 600 mm rotor", "Drone size, about 300 mm rotor", "Small cabin, about 7 m rotor"]),
         ("How many rotors?", ["One main rotor", "Two main rotors"]), _INSIDE]},
+    # Cars and trucks are built at real size from the sizes of the make or style (vehicle_dims.py), so the card asks for
+    # the style or the model, never a size the body cannot make. A length typed in the box is used as typed.
     "car": {"start": "the chassis and wheels first, then the body, then the engine and gearbox", "q": [
-        ("What kind of car?", ["Small city car", "Sedan", "Pickup"]),
-        ("How big is it?", ["Toy, about 300 mm long", "Model, about 450 mm long", "Full size, about 4 m long"]), _INSIDE]},
+        ("What kind of car?", ["Supercar", "Sedan", "Small city car", "SUV", "Pickup"]), _INSIDE]},
     "truck": {"start": "the chassis and wheels first, then the cab, then the load bed and engine", "q": [
-        ("What kind of truck?", ["Pickup", "Box truck", "Tipper"]),
-        ("How big is it?", ["Toy, about 300 mm long", "Model, about 450 mm long", "Full size, about 6 m long"]), _INSIDE]},
+        ("What kind of truck?", ["Pickup", "Van", "Small truck"]), _INSIDE]},
     "bin": {"start": "the body first, then the lid, then the handle and wheels", "q": [
         ("What kind of bin?", ["Kitchen bin with a lid", "Wheelie bin", "Recycling bin with compartments"]),
         ("What size is it?", ["About 30 litre", "About 120 litre", "About 240 litre"]),
@@ -665,7 +666,22 @@ _SCOPE: dict[str, dict[str, Any]] = {
         ("How big is it?", ["Tiny, bore about 20 mm", "Small, bore about 30 mm", "Car size, bore about 85 mm"]),
         ("What is it made of?", ["Steel and aluminium", "All steel"])]},
 }
-_ALL_QUESTIONS = sorted({q for v in list(_SCOPE.values()) + [{"q": _GENERIC}] for q, _ in v["q"]}, key=len, reverse=True)
+_MODEL_Q = "Which model?"
+_ALL_QUESTIONS = sorted({q for v in list(_SCOPE.values()) + [{"q": _GENERIC}] for q, _ in v["q"]} | {_MODEL_Q}
+                        | {"How big is it?"}, key=len, reverse=True)
+
+
+def _questions_for(kind: str | None, first: str) -> list[tuple[str, list[str]]]:
+    """The questions for a kind of machine. For a car or truck, a question the request already answers is dropped, and a
+    make with several models (\"a Lamborghini\") is asked which model instead of what kind of car."""
+    qs = list((_SCOPE.get(kind) or {"q": _GENERIC})["q"])
+    if kind in ("car", "truck"):
+        fam = VDIM.family_of(first)
+        drop = fam is not None or VDIM.find_profile(first) is not None
+        qs = [q for q in qs if not (drop and q[0].startswith("What kind of"))]
+        if fam:
+            qs.insert(0, (_MODEL_Q, [name for name, _ in VDIM.FAMILIES[fam]]))
+    return qs
 
 
 def detail_score(text: str) -> int:
@@ -724,7 +740,7 @@ def _scope(history, current_spec):
     skip = bool(_SKIP.search(desc))
     if len(chain) == 1 and (skip or detail_score(desc) >= _ENOUGH):
         return None                                       # the person gave the full order: build it as before
-    questions = (_SCOPE.get(kind) or {"q": _GENERIC})["q"]
+    questions = _questions_for(kind, first)
     # One card, one round. The first reply shows every question at once; whatever comes back (chips, typed details, or
     # Skip) is the answer, and the build starts. Questions left blank are simply left to the planner's defaults.
     remaining = [qa for qa in questions if qa[0] not in raw]
@@ -947,7 +963,7 @@ def _inspect_finished(plan, vspec: dict[str, Any], llm: LLM | None, lib: SL.Spec
 
         import job_progress as JP
         rep = VI.inspect_vehicle(vspec, expand=expand, bbox_fn=fn, revise_fn=revise, on_step=JP.step, vision_fn=_vision_ctx.get() or _vision_fn,
-                                 meshes_fn=_part_meshes,
+                                 meshes_fn=_part_meshes, target=VDIM.stored_target(vspec),
                                  kind=kind_of(str(vspec.get("name") or "").replace("_", " ")))
         if rep["changed"]:
             new = _build_plan(rep["vspec"], None, intent="edit", source="llm", changes=list(plan.changes) + ["fixed after inspection"],
@@ -963,36 +979,61 @@ def _inspect_finished(plan, vspec: dict[str, Any], llm: LLM | None, lib: SL.Spec
         return plan
 
 
+def _size_note(vspec: dict[str, Any] | None, target: dict[str, Any] | None) -> str:
+    """What to tell the person about the size: where the numbers came from, or that they could not be applied."""
+    if not target:
+        return ""
+    stored = VDIM.stored_target(vspec)
+    if stored is not None and not stored.get("applied", True):
+        return ("I could not set its size automatically because this plan has no standard car body. "
+                f"The request was {target['label']}: about {target['length'] / 1000:.2f} m long.")
+    return VDIM.describe(stored or target, None, target.get("notes"))
+
+
 def _start(text: str, llm: LLM | None, lib: SL.SpecLibrary, staged: bool = False):
     first_stage = 1 if staged else None
     errors: list[str] = []
     timed_out = False
+    bare = re.sub(r"^\s*(?:vehicle|machine)\s*:", "", text, flags=re.I)
+    want = kind_of(bare)
+    target = VDIM.target_for(bare, want) if want in ("car", "truck") else None
     if llm is not None:
-        r = VP.plan_vehicle(text, llm, lib, time_budget_s=_plan_budget())
+        r = VP.plan_vehicle(text, llm, lib, time_budget_s=_plan_budget(), target=target)
         if r["ok"]:
             plan = _build_plan(r["spec"], r["expanded"], intent="build", source="llm", changes=None, previous=None,
                                unresolved=r.get("unresolved_checks"), library_id=r.get("candidate_id"),
                                stage=first_stage)
+            if plan.spec is not None and target:
+                plan.reply = (plan.reply + " " + _size_note(r["spec"], target)).strip()
             return plan if staged else _inspect_finished(plan, r["spec"], llm, lib, r.get("candidate_id"))
         errors = r.get("errors") or []
         timed_out = bool(r.get("timed_out"))
-    # No AI (Engine plan) or the AI failed: the closest built-in example, said plainly.
-    hits = lib.search(text, k=1)
-    want = kind_of(re.sub(r"^\s*(?:vehicle|machine)\s*:", "", text, flags=re.I))
-    if hits and want:                                     # never hand back an example of a different kind of vehicle
-        got = kind_of(str(hits[0]["spec"].get("name") or "").replace("_", " "))
-        if got not in (None, want):
-            hits = []
+    # No AI (Engine plan) or the AI failed: the closest built-in example, resized to the request, said plainly.
+    if target:
+        hits = lib.search("sports car" if target["style"] == "sports" else "hatchback car", k=1)
+    else:
+        hits = lib.search(text, k=1)
+        if hits and want:                                 # never hand back an example of a different kind of vehicle
+            got = kind_of(str(hits[0]["spec"].get("name") or "").replace("_", " "))
+            if got not in (None, want):
+                hits = []
     if hits:
-        plan = _build_plan(hits[0]["spec"], None, intent="build", source="rules", changes=None, previous=None,
+        spec = hits[0]["spec"]
+        if target:
+            spec, _changed, _notes = VDIM.apply_target(spec, target)
+        plan = _build_plan(spec, None, intent="build", source="rules", changes=None, previous=None,
                            unresolved=None, from_example=True, stage=first_stage)
+        if plan.spec is not None:
+            note = _size_note(spec, target) if target else (VDIM.default_note(want) if want == "car" else "")
+            if note:
+                plan.reply = (plan.reply + " " + note).strip()
         if errors and plan.spec:
             plan.reply = (("The AI took too long to plan that, so this is the closest built-in example. " if timed_out
                            else "The AI could not finish that plan, so this is the closest built-in example. ") + plan.reply)
         return plan
     if llm is None and want:
-        return _answer(f"Without an AI I can only build the built-in examples: wheelbarrow, bicycle, two-axle cart, RC "
-                       f"helicopter and small locomotive. Pick an AI in the box below to plan a {want}. "
+        return _answer(f"Without an AI I can only build the built-in examples: hatchback or sports car, wheelbarrow, bicycle, "
+                       f"two-axle cart, RC helicopter and small locomotive. Pick an AI in the box below to plan a {want}. "
                        "Nothing was built and nothing was charged.")
     why = (" " + errors[-1][:200] if timed_out else " " + errors[0][:200]) if errors else ""
     return _answer("I could not plan that vehicle." + why + " Nothing was built and nothing was charged. "
@@ -1000,10 +1041,34 @@ def _start(text: str, llm: LLM | None, lib: SL.SpecLibrary, staged: bool = False
                    "or describe the parts and sizes.", "llm" if llm is not None else "rules")
 
 
+def _resize_edit(text: str, current: dict[str, Any], library_id: str | None, stage: int | None):
+    """\"Make it 5 m long\" on a car: resize the whole car to the typed length, free and at once. None when the message
+    holds no typed length, width or height or the vehicle has no car body module."""
+    typed = VDIM.parse_typed(text)
+    if not (typed.keys() & {"length", "width", "height"}) or not VDIM.body_components(current):
+        return None
+    prior = VDIM.stored_target(current) or {}
+    label = str(prior.get("label") or "")
+    tg = VDIM.target_for((label if VDIM.find_profile(label) else "sedan") + " " + text, "car")
+    if tg is None:
+        return None
+    new, changes, notes = VDIM.apply_target(current, tg)
+    if not changes:
+        return _answer("It already has those sizes. Nothing was changed.")
+    plan = _build_plan(new, None, intent="edit", source="rules", changes=changes, previous=current, unresolved=None,
+                       library_id=library_id, stage=stage)
+    if plan.spec is not None:
+        plan.reply = (plan.reply + " " + _size_note(new, tg)).strip()
+    return plan
+
+
 def _edit(text: str, current: dict[str, Any], llm: LLM | None, lib: SL.SpecLibrary, library_id: str | None = None,
           stage: int | None = None):
     # A message that is only size edits ("set tray_len to 900", "increase the wheel diameter by 10%") needs no AI:
     # it is answered by the rules, free and at once. Anything else goes to the model as before.
+    resized = _resize_edit(text, current, library_id, stage)
+    if resized is not None:
+        return resized
     new, changes, problems, unclear, understood = _edit_rules(text, current)
     if understood and not unclear:
         if changes:
@@ -1018,6 +1083,8 @@ def _edit(text: str, current: dict[str, Any], llm: LLM | None, lib: SL.SpecLibra
     if llm is not None:
         r = VP.revise_vehicle(current, text, llm, lib, time_budget_s=_plan_budget())
         if r["ok"]:
+            if isinstance(current.get("target_size"), dict) and "target_size" not in r["spec"]:
+                r["spec"]["target_size"] = current["target_size"]          # the model's rewrite must not lose the sizes asked for
             changes = diff_vehicle(current, r["spec"])
             if not changes:
                 return _answer("That does not change the design. Tell me what to change, for example "

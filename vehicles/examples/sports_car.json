@@ -1,0 +1,1184 @@
+{
+ "name": "sports_car",
+ "notes": "Concept layout of a mid-engined sports car, sized as a typical supercar (4.55 m long, 1.95 m wide, 1.19 m tall) from the shaped_coupe_body module: a curved hollow skin with fender flares, a raked cabin and a sloping tail. The 4-cylinder engine and 5-speed gearbox sit behind the seats and drive the rear wheels through a short propshaft. Simplifications as for the hatchback: no valves, cam, crank throws, suspension arms, glass seals, lights or wiring. Not a crash-rated or road-legal design.",
+ "params": {
+  "wheelbase": {
+   "default": 2650,
+   "min": 1800.0,
+   "max": 4000.0
+  },
+  "track": {
+   "default": 1645,
+   "min": 1100.0,
+   "max": 2200.0
+  },
+  "body_len": {
+   "default": 4410.0,
+   "min": 2800.0,
+   "max": 6000.0
+  },
+  "body_w": {
+   "default": 1950,
+   "min": 1300.0,
+   "max": 2300.0
+  },
+  "body_h": {
+   "default": 1190,
+   "min": 1000.0,
+   "max": 2200.0
+  },
+  "ground_clr": {
+   "default": 110.0,
+   "min": 80.0,
+   "max": 400.0
+  },
+  "belt_z": {
+   "default": 760,
+   "min": 500.0,
+   "max": 1100.0
+  },
+  "wheel_dia": {
+   "default": 680,
+   "min": 400.0,
+   "max": 900.0
+  },
+  "tyre_w": {
+   "default": 275,
+   "min": 125.0,
+   "max": 355.0
+  },
+  "rim_dia": {
+   "default": 456,
+   "min": 300.0,
+   "max": 640.0
+  },
+  "lay": {
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "cabin_front": {
+   "default": 1455.3,
+   "min": 700,
+   "max": 2200
+  },
+  "windscreen_run": {
+   "default": 824.7,
+   "min": 300,
+   "max": 1300
+  },
+  "rear_bay": {
+   "default": 679.1,
+   "min": 150,
+   "max": 1500
+  },
+  "rear_glass_run": {
+   "default": 630.6,
+   "min": 150,
+   "max": 1100
+  },
+  "nose_len": {
+   "default": 610.5,
+   "min": 150,
+   "max": 915.75
+  },
+  "tail_len": {
+   "default": 441.0,
+   "min": 80,
+   "max": 700
+  },
+  "nose_drop": {
+   "default": 260,
+   "min": 40,
+   "max": 450
+  },
+  "tail_drop": {
+   "default": 170,
+   "min": 0,
+   "max": 350
+  },
+  "crown": {
+   "default": 30,
+   "min": 0,
+   "max": 80
+  },
+  "r_top": {
+   "default": 160,
+   "min": 40,
+   "max": 260
+  },
+  "waist": {
+   "default": 30,
+   "min": 0,
+   "max": 90
+  }
+ },
+ "derived": {
+  "half_l": "=body_len/2",
+  "wheel_r": "=wheel_dia/2",
+  "wheel_y": "=track/2",
+  "front_x": "=wheelbase/2",
+  "rear_x": "=-wheelbase/2",
+  "stub_len": "=tyre_w + 8",
+  "fw": "=(1-lay)*max(body_len/2 - 1100, cbf_x) + lay*(-wheelbase/2 + 390)",
+  "zc": "=406",
+  "gb_x": "=fw + 10",
+  "fly_x": "=gb_x + 194",
+  "cr_x": "=gb_x + 218",
+  "cyl_x": "=cr_x + 62",
+  "head_x": "=cyl_x + 132",
+  "pul_x": "=cr_x + 392",
+  "dp_x": "=pul_x + 5",
+  "wheel_yn": "=-track/2",
+  "disc_y": "=track/2 - 120",
+  "disc_yn": "=-track/2 + 112",
+  "ex_total": "=dp_x + 25 + half_l - 50",
+  "cbf_x": "=half_l - cabin_front",
+  "hs_in": "=track/2 - stub_len/2 - 6",
+  "ex_z": "=min(95, ground_clr - 47)",
+  "seat_z": "=ground_clr + 110",
+  "rail_x": "=(1-lay)*(floor_end_x - 300) + lay*(gb_x - 10)",
+  "mount_x": "=(1-lay)*(floor_end_x - 100) + lay*(gb_x + 60)",
+  "sub_x": "=max(floor_end_x - 360, 380)",
+  "floor_end_x": "=min(cbf_x, front_x - (wheel_dia + 90)/2 - 10)",
+  "rail_end": "=min(fw + (1-lay)*1030 + lay*700, (1-lay)*(half_l - 75) + lay*(-170))"
+ },
+ "components": [
+  {
+   "id": "exterior",
+   "module": "shaped_coupe_body",
+   "assembly": "body",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "params": {
+    "body_len": "=body_len",
+    "body_w": "=body_w",
+    "body_h": "=body_h",
+    "ground_clr": "=ground_clr",
+    "belt_z": "=belt_z",
+    "wheelbase": "=wheelbase",
+    "wheel_dia": "=wheel_dia",
+    "track": "=track",
+    "tyre_w": "=tyre_w",
+    "cabin_front": "=cabin_front",
+    "windscreen_run": "=windscreen_run",
+    "rear_bay": "=rear_bay",
+    "rear_glass_run": "=rear_glass_run",
+    "nose_len": "=nose_len",
+    "tail_len": "=tail_len",
+    "nose_drop": "=nose_drop",
+    "tail_drop": "=tail_drop",
+    "crown": "=crown",
+    "r_top": "=r_top",
+    "waist": "=waist",
+    "skin_t": 4,
+    "port_x": "=(1-lay)*(-body_len/2 + 300) + lay*dp_x",
+    "port_y": 95
+   }
+  },
+  {
+   "id": "wheel_front_left",
+   "module": "wheel_on_axle",
+   "assembly": "wheels",
+   "params": {
+    "tyre_dia": "=wheel_dia",
+    "rim_dia": "=rim_dia",
+    "tyre_w": "=tyre_w",
+    "axle_dia": 20,
+    "axle_len": "=tyre_w + 8"
+   },
+   "position": [
+    "=front_x",
+    "=wheel_y",
+    "=wheel_r"
+   ]
+  },
+  {
+   "id": "brake_disc_front_left",
+   "type": "spacer",
+   "assembly": "wheels",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 280,
+    "inner_diameter_mm": 60,
+    "length_mm": 8
+   },
+   "position": [
+    "=front_x",
+    "=disc_y",
+    "=wheel_r"
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "wheel_front_right",
+   "module": "wheel_on_axle",
+   "assembly": "wheels",
+   "params": {
+    "tyre_dia": "=wheel_dia",
+    "rim_dia": "=rim_dia",
+    "tyre_w": "=tyre_w",
+    "axle_dia": 20,
+    "axle_len": "=tyre_w + 8"
+   },
+   "position": [
+    "=front_x",
+    "=wheel_yn",
+    "=wheel_r"
+   ]
+  },
+  {
+   "id": "brake_disc_front_right",
+   "type": "spacer",
+   "assembly": "wheels",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 280,
+    "inner_diameter_mm": 60,
+    "length_mm": 8
+   },
+   "position": [
+    "=front_x",
+    "=disc_yn",
+    "=wheel_r"
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "wheel_rear_left",
+   "module": "wheel_on_axle",
+   "assembly": "wheels",
+   "params": {
+    "tyre_dia": "=wheel_dia",
+    "rim_dia": "=rim_dia",
+    "tyre_w": "=tyre_w",
+    "axle_dia": 20,
+    "axle_len": "=tyre_w + 8"
+   },
+   "position": [
+    "=rear_x",
+    "=wheel_y",
+    "=wheel_r"
+   ]
+  },
+  {
+   "id": "brake_disc_rear_left",
+   "type": "spacer",
+   "assembly": "wheels",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 280,
+    "inner_diameter_mm": 60,
+    "length_mm": 8
+   },
+   "position": [
+    "=rear_x",
+    "=disc_y",
+    "=wheel_r"
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "wheel_rear_right",
+   "module": "wheel_on_axle",
+   "assembly": "wheels",
+   "params": {
+    "tyre_dia": "=wheel_dia",
+    "rim_dia": "=rim_dia",
+    "tyre_w": "=tyre_w",
+    "axle_dia": 20,
+    "axle_len": "=tyre_w + 8"
+   },
+   "position": [
+    "=rear_x",
+    "=wheel_yn",
+    "=wheel_r"
+   ]
+  },
+  {
+   "id": "brake_disc_rear_right",
+   "type": "spacer",
+   "assembly": "wheels",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 280,
+    "inner_diameter_mm": 60,
+    "length_mm": 8
+   },
+   "position": [
+    "=rear_x",
+    "=disc_yn",
+    "=wheel_r"
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "engine",
+   "module": "car_engine_4",
+   "assembly": "engine",
+   "position": [
+    "=cr_x",
+    0,
+    "=zc"
+   ]
+  },
+  {
+   "id": "gearbox",
+   "module": "gearbox_5speed",
+   "assembly": "gearbox",
+   "position": [
+    "=gb_x",
+    0,
+    "=zc"
+   ]
+  },
+  {
+   "id": "propshaft",
+   "type": "shaft",
+   "assembly": "driveline",
+   "material": "steel",
+   "parameters": {
+    "diameter_mm": 40,
+    "length_mm": "=gb_x - rear_x + 110 - 4"
+   },
+   "position": [
+    "=rear_x - 110",
+    0,
+    "=zc"
+   ],
+   "rotation": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "diff_case",
+   "type": "simple_box",
+   "assembly": "driveline",
+   "material": "cast iron",
+   "parameters": {
+    "length_mm": 300,
+    "width_mm": 200,
+    "height_mm": 160,
+    "wall_thickness_mm": 4,
+    "hollow": true
+   },
+   "position": [
+    "=rear_x",
+    0,
+    300
+   ]
+  },
+  {
+   "id": "crown_wheel",
+   "type": "gear",
+   "assembly": "driveline",
+   "material": "steel",
+   "parameters": {
+    "module": 3,
+    "teeth": 40,
+    "thickness_mm": 30,
+    "bore_diameter_mm": 40,
+    "backlash_mm": 0.15,
+    "keyway_width_mm": 12,
+    "keyway_depth_mm": 4
+   },
+   "position": [
+    "=rear_x",
+    -15,
+    320
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "pinion",
+   "type": "gear",
+   "assembly": "driveline",
+   "material": "steel",
+   "parameters": {
+    "module": 3,
+    "teeth": 12,
+    "thickness_mm": 30,
+    "bore_diameter_mm": 20,
+    "backlash_mm": 0.15,
+    "keyway_width_mm": 6,
+    "keyway_depth_mm": 2.8
+   },
+   "position": [
+    "=rear_x - 140",
+    0,
+    "=zc"
+   ],
+   "rotation": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "half_shaft_left",
+   "type": "shaft",
+   "assembly": "driveline",
+   "material": "steel",
+   "parameters": {
+    "diameter_mm": 32,
+    "length_mm": "=hs_in - 100"
+   },
+   "position": [
+    "=rear_x",
+    100,
+    "=wheel_r"
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "half_shaft_right",
+   "type": "shaft",
+   "assembly": "driveline",
+   "material": "steel",
+   "parameters": {
+    "diameter_mm": 32,
+    "length_mm": "=hs_in - 100"
+   },
+   "position": [
+    "=rear_x",
+    "=-hs_in",
+    "=wheel_r"
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "downpipe",
+   "type": "tube",
+   "assembly": "exhaust",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 50,
+    "wall_thickness_mm": 3,
+    "length_mm": "=zc + 211.5 - ex_z - 25"
+   },
+   "position": [
+    "=dp_x",
+    95,
+    "=ex_z + 25"
+   ]
+  },
+  {
+   "id": "exhaust_pipe",
+   "type": "tube",
+   "assembly": "exhaust",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 50,
+    "wall_thickness_mm": 3,
+    "length_mm": "=ex_total - 600"
+   },
+   "position": [
+    "=dp_x + 25 - (ex_total - 600)",
+    95,
+    "=ex_z"
+   ],
+   "rotation": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "muffler",
+   "type": "tube",
+   "assembly": "exhaust",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 90,
+    "wall_thickness_mm": 2,
+    "length_mm": 450
+   },
+   "position": [
+    "=dp_x + 25 - (ex_total - 150)",
+    95,
+    "=ex_z"
+   ],
+   "rotation": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "tailpipe",
+   "type": "tube",
+   "assembly": "exhaust",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 40,
+    "wall_thickness_mm": 2,
+    "length_mm": 150
+   },
+   "position": [
+    "=dp_x + 25 - ex_total",
+    95,
+    "=ex_z"
+   ],
+   "rotation": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "subframe_rail_left",
+   "type": "tube",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 50,
+    "wall_thickness_mm": 3,
+    "length_mm": "=rail_end - rail_x"
+   },
+   "position": [
+    "=rail_x",
+    300,
+    250
+   ],
+   "rotation": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "subframe_rail_right",
+   "type": "tube",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 50,
+    "wall_thickness_mm": 3,
+    "length_mm": "=rail_end - rail_x"
+   },
+   "position": [
+    "=rail_x",
+    -300,
+    250
+   ],
+   "rotation": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "subframe_cross",
+   "type": "tube",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 50,
+    "wall_thickness_mm": 3,
+    "length_mm": 550
+   },
+   "position": [
+    "=fw + (1-lay)*800 + lay*310",
+    -275,
+    250
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "fuel_tank",
+   "type": "simple_box",
+   "assembly": "chassis",
+   "material": "HDPE",
+   "parameters": {
+    "length_mm": 330,
+    "width_mm": 900,
+    "height_mm": 250,
+    "wall_thickness_mm": 4,
+    "hollow": true
+   },
+   "position": [
+    "=-half_l + 200",
+    0,
+    "=ground_clr + 2.5 + 125"
+   ]
+  },
+  {
+   "id": "battery",
+   "type": "simple_box",
+   "assembly": "chassis",
+   "material": "PVC",
+   "parameters": {
+    "length_mm": 220,
+    "width_mm": 175,
+    "height_mm": 190
+   },
+   "position": [
+    "=min((1-lay)*(fw + 880) + lay*(cbf_x + 300), half_l - 200)",
+    -375,
+    "=wheel_r + 80"
+   ]
+  },
+  {
+   "id": "radiator",
+   "type": "simple_box",
+   "assembly": "chassis",
+   "material": "aluminium",
+   "parameters": {
+    "length_mm": 60,
+    "width_mm": 700,
+    "height_mm": 450
+   },
+   "position": [
+    "=half_l - 40",
+    0,
+    330
+   ]
+  },
+  {
+   "id": "seat_base_left",
+   "type": "simple_box",
+   "assembly": "interior",
+   "material": "nylon",
+   "parameters": {
+    "length_mm": 450,
+    "width_mm": 480,
+    "height_mm": 120
+   },
+   "position": [
+    145,
+    330,
+    "=seat_z"
+   ]
+  },
+  {
+   "id": "seat_back_left",
+   "type": "simple_box",
+   "assembly": "interior",
+   "material": "nylon",
+   "parameters": {
+    "length_mm": 80,
+    "width_mm": 480,
+    "height_mm": 520
+   },
+   "position": [
+    -120,
+    330,
+    "=seat_z + 180"
+   ]
+  },
+  {
+   "id": "seat_base_right",
+   "type": "simple_box",
+   "assembly": "interior",
+   "material": "nylon",
+   "parameters": {
+    "length_mm": 450,
+    "width_mm": 480,
+    "height_mm": 120
+   },
+   "position": [
+    145,
+    -330,
+    "=seat_z"
+   ]
+  },
+  {
+   "id": "seat_back_right",
+   "type": "simple_box",
+   "assembly": "interior",
+   "material": "nylon",
+   "parameters": {
+    "length_mm": 80,
+    "width_mm": 480,
+    "height_mm": 520
+   },
+   "position": [
+    -120,
+    -330,
+    "=seat_z + 180"
+   ]
+  },
+  {
+   "id": "steering_wheel",
+   "type": "spacer",
+   "assembly": "interior",
+   "material": "nylon",
+   "parameters": {
+    "outer_diameter_mm": 360,
+    "inner_diameter_mm": 330,
+    "length_mm": 30
+   },
+   "position": [
+    "=cbf_x - 360",
+    330,
+    "=seat_z + 440"
+   ],
+   "rotation": [
+    0,
+    70,
+    0
+   ]
+  },
+  {
+   "id": "steering_column",
+   "type": "shaft",
+   "assembly": "interior",
+   "material": "steel",
+   "parameters": {
+    "diameter_mm": 30
+   },
+   "between": [
+    [
+     "=cbf_x - 360",
+     330,
+     "=seat_z + 440"
+    ],
+    [
+     "=cbf_x - 14",
+     330,
+     "=seat_z + 260"
+    ]
+   ]
+  },
+  {
+   "id": "front_arm_left",
+   "type": "shaft",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "diameter_mm": 30,
+    "length_mm": "=hs_in + 4 - 375"
+   },
+   "position": [
+    "=front_x",
+    375,
+    "=wheel_r"
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "front_arm_right",
+   "type": "shaft",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "diameter_mm": 30,
+    "length_mm": "=hs_in + 4 - 375"
+   },
+   "position": [
+    "=front_x",
+    "=-hs_in - 4",
+    "=wheel_r"
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "front_subframe_left",
+   "type": "tube",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 50,
+    "wall_thickness_mm": 3,
+    "length_mm": "=half_l - 70 - sub_x"
+   },
+   "position": [
+    "=sub_x",
+    375,
+    "=wheel_r - 40"
+   ],
+   "rotation": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "front_subframe_right",
+   "type": "tube",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 50,
+    "wall_thickness_mm": 3,
+    "length_mm": "=half_l - 70 - sub_x"
+   },
+   "position": [
+    "=sub_x",
+    -375,
+    "=wheel_r - 40"
+   ],
+   "rotation": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "sub_mount_left",
+   "type": "tube",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 40,
+    "wall_thickness_mm": 3,
+    "length_mm": "=max(10, wheel_r - 65 - ground_clr - 2.5)"
+   },
+   "position": [
+    "=sub_x + 60",
+    375,
+    "=ground_clr + 2.5"
+   ]
+  },
+  {
+   "id": "sub_mount_right",
+   "type": "tube",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 40,
+    "wall_thickness_mm": 3,
+    "length_mm": "=max(10, wheel_r - 65 - ground_clr - 2.5)"
+   },
+   "position": [
+    "=sub_x + 60",
+    -375,
+    "=ground_clr + 2.5"
+   ]
+  },
+  {
+   "id": "rail_mount_front_left",
+   "type": "tube",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 40,
+    "wall_thickness_mm": 3,
+    "length_mm": "=max(10, 225 - ground_clr - 2.5)"
+   },
+   "position": [
+    "=mount_x",
+    300,
+    "=ground_clr + 2.5"
+   ]
+  },
+  {
+   "id": "rail_mount_front_right",
+   "type": "tube",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 40,
+    "wall_thickness_mm": 3,
+    "length_mm": "=max(10, 225 - ground_clr - 2.5)"
+   },
+   "position": [
+    "=mount_x",
+    -300,
+    "=ground_clr + 2.5"
+   ]
+  },
+  {
+   "id": "rail_mount_rear_left",
+   "type": "tube",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 40,
+    "wall_thickness_mm": 3,
+    "length_mm": "=max(10, 225 - ground_clr - 2.5)"
+   },
+   "position": [
+    "=(1-lay)*(floor_end_x - 250) + lay*(gb_x + 560)",
+    300,
+    "=ground_clr + 2.5"
+   ]
+  },
+  {
+   "id": "rail_mount_rear_right",
+   "type": "tube",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 40,
+    "wall_thickness_mm": 3,
+    "length_mm": "=max(10, 225 - ground_clr - 2.5)"
+   },
+   "position": [
+    "=(1-lay)*(floor_end_x - 250) + lay*(gb_x + 560)",
+    -300,
+    "=ground_clr + 2.5"
+   ]
+  },
+  {
+   "id": "diff_mount_left",
+   "type": "tube",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 40,
+    "wall_thickness_mm": 3,
+    "length_mm": "=max(10, 220 - ground_clr - 2.5)"
+   },
+   "position": [
+    "=rear_x",
+    70,
+    "=ground_clr + 2.5"
+   ]
+  },
+  {
+   "id": "diff_mount_right",
+   "type": "tube",
+   "assembly": "chassis",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 40,
+    "wall_thickness_mm": 3,
+    "length_mm": "=max(10, 220 - ground_clr - 2.5)"
+   },
+   "position": [
+    "=rear_x",
+    -70,
+    "=ground_clr + 2.5"
+   ]
+  },
+  {
+   "id": "seat_post_left",
+   "type": "tube",
+   "assembly": "interior",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 40,
+    "wall_thickness_mm": 3,
+    "length_mm": "=seat_z - 60 - ground_clr - 2.5"
+   },
+   "position": [
+    145,
+    330,
+    "=ground_clr + 2.5"
+   ]
+  },
+  {
+   "id": "seat_post_right",
+   "type": "tube",
+   "assembly": "interior",
+   "material": "steel",
+   "parameters": {
+    "outer_diameter_mm": 40,
+    "wall_thickness_mm": 3,
+    "length_mm": "=seat_z - 60 - ground_clr - 2.5"
+   },
+   "position": [
+    145,
+    -330,
+    "=ground_clr + 2.5"
+   ]
+  }
+ ],
+ "explode": {
+  "directions": {
+   "engine_flywheel": [
+    -1,
+    0,
+    0
+   ],
+   "engine_crank_pulley": [
+    1,
+    0,
+    0
+   ],
+   "engine_cylinder_head": [
+    0,
+    0,
+    1
+   ],
+   "engine_cam_cover": [
+    0,
+    0,
+    1
+   ],
+   "engine_piston_1": [
+    0,
+    0,
+    1
+   ],
+   "engine_piston_2": [
+    0,
+    0,
+    1
+   ],
+   "engine_piston_3": [
+    0,
+    0,
+    1
+   ],
+   "engine_piston_4": [
+    0,
+    0,
+    1
+   ],
+   "engine_conrod_1": [
+    0,
+    0,
+    -1
+   ],
+   "engine_conrod_2": [
+    0,
+    0,
+    -1
+   ],
+   "engine_conrod_3": [
+    0,
+    0,
+    -1
+   ],
+   "engine_conrod_4": [
+    0,
+    0,
+    -1
+   ],
+   "engine_intake_manifold": [
+    0,
+    -1,
+    0
+   ],
+   "engine_exhaust_manifold": [
+    0,
+    1,
+    0
+   ],
+   "gearbox_case": [
+    0,
+    0,
+    -1
+   ],
+   "fuel_tank": [
+    0,
+    0,
+    1
+   ],
+   "seat_back_left": [
+    -1,
+    0,
+    0
+   ],
+   "seat_back_right": [
+    -1,
+    0,
+    0
+   ],
+   "propshaft": [
+    0,
+    0,
+    -1
+   ],
+   "tailpipe": [
+    -1,
+    0,
+    0
+   ],
+   "muffler": [
+    0,
+    0,
+    -1
+   ],
+   "exhaust_pipe": [
+    0,
+    0,
+    -1
+   ],
+   "exterior_skin": [
+    0,
+    0,
+    1
+   ]
+  }
+ },
+ "checks": [
+  {
+   "name": "wheels_inside_body_width",
+   "expr": "=track/2 + tyre_w/2 + 4 < body_w/2 - 4",
+   "message": "the tyres stick out past the body"
+  },
+  {
+   "name": "wheel_fits_arch",
+   "expr": "=wheel_dia + 90 < belt_z - ground_clr + 400",
+   "message": "the wheel is too tall for the arch"
+  },
+  {
+   "name": "tyre_touches_ground",
+   "expr": "=wheel_dia/2 > 0",
+   "message": "wheel size must be positive"
+  },
+  {
+   "name": "engine_fits_bay",
+   "expr": "=dp_x + 25 + 60 < half_l - 60",
+   "message": "the engine and exhaust run into the radiator; lengthen body_len"
+  },
+  {
+   "name": "downpipe_clears_ground",
+   "expr": "=ground_clr > 90",
+   "message": "the exhaust would drag on the ground; it sits 30 mm under the floor"
+  },
+  {
+   "name": "gear_ratio_pairs_mesh",
+   "expr": "=approx(3*(14+42)/2, 84) and approx(3*(20+36)/2, 84) and approx(3*(26+30)/2, 84) and approx(3*(32+24)/2, 84) and approx(3*(36+20)/2, 84)",
+   "message": "the gear pairs do not share the 84 mm centre distance"
+  },
+  {
+   "name": "engine_under_hood",
+   "expr": "=zc + 270 < belt_z + 150",
+   "message": "the cam cover would poke through the body top"
+  },
+  {
+   "name": "rails_reach_floor",
+   "expr": "=mount_x > -body_len/2 + 200",
+   "message": "the engine rails have no floor under them"
+  }
+ ]
+}

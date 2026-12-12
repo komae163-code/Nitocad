@@ -20,6 +20,62 @@ TEMPLATES: dict[str, dict[str, Any]] = {
             {"id": "release_review", "type": "APPROVAL_GATE", "title": "Engineer review", "depends_on": ["verify"]},
         ],
     },
+    # The first milestone of the engineering-automation vision: ONE request becomes a planned, gated, built, measured, drawn and
+    # packaged mechanical assembly, then waits for a person. The only run input is description (the assembly in words, with
+    # sizes where you know them); the assembly's name is taken from its first words. It spends one generation credit, at the build step, and only after the plan has passed
+    # the gate. Every requirement below is decided by recorded evidence, never by the AI: a number that was not measured
+    # (for example floating parts in a layout that does not run that check) leaves its requirement UNKNOWN.
+    "mechanical_assembly_v1": {
+        "id": "mechanical_assembly", "version": 1, "name": "Mechanical assembly",
+        "requirements": [
+            {"id": "R-PLAN", "text": "The parts list is valid, every part is placed, and the plan does not overlap itself"},
+            {"id": "R-NO-INTERFERENCE", "text": "No two parts of the built assembly occupy the same space"},
+            {"id": "R-CONNECTED", "text": "Every part touches the rest of the assembly"},
+            {"id": "R-FULLY-CHECKED", "text": "Every pair of parts that could touch was actually tested"},
+            {"id": "R-BOM", "text": "A parts list was produced"},
+            {"id": "R-STEP", "text": "A complete STEP model of the assembly was produced"},
+            {"id": "R-DWG-PDF", "text": "A complete PDF drawing was produced"},
+            {"id": "R-DWG-DXF", "text": "A complete DXF drawing was produced"},
+            {"id": "R-PACKAGE", "text": "The delivery package has no failed checks (anything it could not check is listed, not hidden)"},
+        ],
+        "tasks": [
+            {"id": "plan", "type": "ASSEMBLY_PLAN", "title": "Plan the parts and where they sit", "timeout_seconds": 300,
+             "params": {"description": "${inputs.description}", "requirement": "R-PLAN"}},
+            {"id": "gate", "type": "ASSEMBLY_GATE", "title": "Check the plan for overlaps before building", "depends_on": ["plan"],
+             "params": {"spec": "${tasks.plan.outputs.result.spec}"}},
+            {"id": "build", "type": "ASSEMBLY_BUILD", "title": "Build the assembly and measure the real solids", "depends_on": ["plan", "gate"],
+             "timeout_seconds": 900,
+             "params": {"spec": "${tasks.plan.outputs.result.spec}", "name": "${tasks.plan.outputs.result.name}",
+                        "formats": ["step", "stl", "pdf", "dxf"]}},
+            {"id": "files", "type": "FILE_CHECK", "title": "Check the model and drawing files", "depends_on": ["build"],
+             "params": {"files": [{"requirement": "R-STEP", "kind": "step", "path": "${tasks.build.outputs.result.step_file}"},
+                                  {"requirement": "R-DWG-PDF", "kind": "pdf", "path": "${tasks.build.outputs.result.pdf_file}"},
+                                  {"requirement": "R-DWG-DXF", "kind": "dxf", "path": "${tasks.build.outputs.result.dxf_file}"}]}},
+            {"id": "verify", "type": "ASSERT", "title": "Test the measured results against requirements", "depends_on": ["build"],
+             "params": {"source": "${tasks.build.outputs.result}",
+                        "checks": [{"requirement": "R-NO-INTERFERENCE", "path": "summary.interference_count", "op": "eq", "value": 0,
+                                    "method": "OpenCascade boolean overlap of every pair whose boxes meet"},
+                                   {"requirement": "R-CONNECTED", "path": "summary.disconnected_groups", "op": "eq", "value": 0,
+                                    "method": "touch test between parts (coupled layouts only)"},
+                                   {"requirement": "R-FULLY-CHECKED", "path": "summary.unchecked_pairs", "op": "eq", "value": 0,
+                                    "method": "pairs the overlap test could not run"},
+                                   {"requirement": "R-BOM", "path": "summary.bom_lines", "op": "ge", "value": 1,
+                                    "method": "bill of materials from the built parts"}]}},
+            {"id": "package", "type": "ASSEMBLY_PACKAGE", "title": "Package the delivery folder", "depends_on": ["plan", "build", "files", "verify"],
+             "params": {"name": "${tasks.plan.outputs.result.name}", "parts": "${tasks.plan.outputs.result.parts}",
+                        "params": "${tasks.plan.outputs.result.spec.parameters}",
+                        "artifacts": ["${tasks.build.outputs.result.step_file}", "${tasks.build.outputs.result.stl_file}",
+                                      "${tasks.build.outputs.result.pdf_file}", "${tasks.build.outputs.result.dxf_file}"],
+                        "requested": ["${tasks.build.outputs.result.file_names.step}", "${tasks.build.outputs.result.file_names.pdf}",
+                                      "${tasks.build.outputs.result.file_names.dxf}"]}},
+            {"id": "package_check", "type": "ASSERT", "title": "Check the package has no failed checks", "depends_on": ["package"],
+             "params": {"source": "${tasks.package.outputs.package}",
+                        "checks": [{"requirement": "R-PACKAGE", "path": "counts.fail", "op": "eq", "value": 0,
+                                    "method": "structural checks on every delivered file and the manifest"}]}},
+            {"id": "review", "type": "APPROVAL_GATE", "title": "Engineer review", "depends_on": ["files", "verify", "package_check"]},
+        ],
+    },
+
     # Generate one or more parts, then check them. Parts run in parallel.
     "generate_and_check_v1": {
         "id": "generate_and_check", "version": 1, "name": "Generate and check",

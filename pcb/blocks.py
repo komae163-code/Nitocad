@@ -22,6 +22,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .footprints import FootprintError, resolve
+
 # Flip to True only after a prototype using these blocks has been built and powered on.
 BLOCKS_HARDWARE_PROVEN = False
 
@@ -99,14 +101,37 @@ def _terminal(ctx, nets, p):
                      {"1": nets["VIN"], "2": nets["GND"]})]
 
 
+# USB-C receptacle pad names differ between KiCad library versions (merged "A1B12" pairs in some,
+# separate "A1"/"B12" pads in others; shield "S1" or "SH"). The pinout itself is fixed by the USB-C
+# spec, so the pin map is built from whichever of these names the installed footprint really has.
+_USBC_FP = "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal"
+_USBC_GND = ("A1B12", "B1A12", "A1", "A12", "B1", "B12")
+_USBC_VBUS = ("A4B9", "B4A9", "A4", "A9", "B4", "B9")
+_USBC_SHIELD = ("S1", "SH", "SHIELD", "SHELL")
+
+
+def _usbc_pins(gnd, vbus, cc1, cc2):
+    try:
+        have = {p.number for p in resolve(_USBC_FP).pads}
+    except FootprintError:
+        # Library missing: keep the classic map so compose reports the real problem (footprint not found).
+        return {"A1B12": gnd, "B1A12": gnd, "A4B9": vbus, "B4A9": vbus, "A5": cc1, "B5": cc2, "S1": gnd}
+    pins = {n: gnd for n in _USBC_GND + _USBC_SHIELD if n in have}
+    pins.update({n: vbus for n in _USBC_VBUS if n in have})
+    gnd_pads = [n for n in _USBC_GND if n in have]
+    vbus_pads = [n for n in _USBC_VBUS if n in have]
+    if not gnd_pads or not vbus_pads or "A5" not in have or "B5" not in have:
+        raise BlockParamError(
+            f"USB-C footprint pads not recognised (found {sorted(have)}); expected GND, VBUS, A5 and B5 pads")
+    pins["A5"], pins["B5"] = cc1, cc2
+    return pins
+
+
 def _usbc(ctx, nets, p):
     cc1, cc2 = ctx.internal("CC1"), ctx.internal("CC2")
     return [
-        PartSpec("J", "USB-C receptacle (power only)",
-                 "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
-                 {"A1B12": nets["GND"], "B1A12": nets["GND"], "A4B9": nets["VBUS"],
-                  "B4A9": nets["VBUS"], "A5": cc1, "B5": cc2, "S1": nets["GND"]},
-                 review=True),
+        PartSpec("J", "USB-C receptacle (power only)", _USBC_FP,
+                 _usbc_pins(nets["GND"], nets["VBUS"], cc1, cc2), review=True),
         PartSpec("R", "5.1k", "Resistor_SMD:R_0603_1608Metric", {"1": cc1, "2": nets["GND"]},
                  near=(0, "below", -2.0)),
         PartSpec("R", "5.1k", "Resistor_SMD:R_0603_1608Metric", {"1": cc2, "2": nets["GND"]},

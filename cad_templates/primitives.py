@@ -56,11 +56,20 @@ def generate_bearing(params: dict) -> cq.Workplane:
     - inner_diameter_mm: Inner bore
     - outer_diameter_mm: Outer diameter
     - width_mm: Bearing width
+    - detail: "detailed" (default: rings with raceway grooves, balls and a cage, one fused solid)
+      or "envelope" (the plain ring)
+    - seals: true for a flat seal disc on each side (detailed only)
     """
     inner = params.get('inner_diameter_mm', 10.0)
     outer = params.get('outer_diameter_mm', 20.0)
     width = params.get('width_mm', 5.0)
-    
+
+    detail = str(params.get('detail', 'detailed')).strip().lower()
+    seals = params.get('seals', False)
+    if detail != 'envelope':
+        from .bearings import bearing_from_sizes
+        return bearing_from_sizes(float(inner), float(outer), float(width), {'detail': detail, 'seals': seals})
+
     # Outer cylinder
     outer_cyl = cq.Workplane("XY").circle(outer / 2).extrude(width)
     

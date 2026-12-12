@@ -65,9 +65,9 @@ def test_the_firewall_has_a_hole_for_the_propshaft_and_the_floor_has_wheel_wells
 
 
 # ------------------------------------------------------------------------------------------ the shipped car
-def test_the_car_is_ninety_seven_parts_in_eight_groups_and_every_check_passes():
+def test_the_car_is_one_hundred_and_two_parts_in_eight_groups_and_every_check_passes():
     assert EX["ok"], EX["errors"]
-    assert len(EX["parts"]) == 97
+    assert len(EX["parts"]) == 102
     assert set(EX["assemblies"]) == {"body", "wheels", "engine", "gearbox", "driveline", "exhaust", "chassis", "interior"}
     assert [c for c in EX["checks"] if c["status"] != "pass"] == []
 
@@ -78,7 +78,8 @@ def test_the_car_passes_its_own_splitting_rules_for_the_hardest_request():
 
 def test_no_part_of_the_car_overlaps_another():
     r = VO.find_overlaps(EX["parts"])
-    assert r["unmodelled"] == [], "every part must have a model, or this check says nothing about it"
+    # the curved skin is a loft with no analytic model; the kernel inspection checks it (see test_vehicle_dims.py)
+    assert r["unmodelled"] == ["exterior_skin"], "every other part must have a model, or this check says nothing about it"
     assert r["overlaps"] == []
 
 
@@ -141,7 +142,7 @@ def test_the_engine_sits_between_the_flywheel_and_the_pulley_and_the_gearbox_end
 def test_the_propshaft_passes_through_the_firewall_hole():
     shaft, fw = PARTS["propshaft"], PARTS["exterior_firewall"]["parameters"]["features"]
     hole = fw[1]["profile"]
-    assert shaft["position"][2] == pytest.approx(hole["center"][1]) and shaft["parameters"]["diameter_mm"] < hole["width"]
+    assert abs(shaft["position"][2] - hole["center"][1]) < (hole["width"] - shaft["parameters"]["diameter_mm"]) / 2
     assert shaft["position"][0] < 0 < shaft["position"][0] + shaft["parameters"]["length_mm"]
 
 
@@ -160,7 +161,12 @@ def test_a_wheels_mirrored_bearings_stay_on_that_wheel():
 
 
 def _boxes(p):
-    lo, hi = VO._local_box(p["part_type"], p["parameters"])
+    r = VO._local_box(p["part_type"], p["parameters"])
+    if r is None:                                   # the lofted skin: its box is the body's
+        import vehicle_dims as VDIM
+        eb = VDIM.effective_body(CAR)
+        return (-eb["body_len"] / 2, -eb["body_w"] / 2, 150, eb["body_len"] / 2, eb["body_w"] / 2, eb["body_h"])
+    lo, hi = r
     return tuple(lo) + tuple(hi)
 
 

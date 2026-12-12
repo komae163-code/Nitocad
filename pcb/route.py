@@ -330,6 +330,8 @@ class Router:
             if not starts:
                 ok = False
                 continue
+            if any(cell in self.tree[nid] for cell in starts):
+                continue                 # overlaps a pad already dropped to the plane (e.g. USB-C A1 / B12)
             path = self._astar(nid, starts, lambda li, ix, iy: li == 1, lambda s: 0.0)
             if path is None:
                 ok = False
@@ -338,8 +340,42 @@ class Router:
         return ok
 
 
+def _align_fine_pads(design: Design) -> None:
+    """Nudge a component (by at most half a grid cell) so its fine-pitch pads sit on the routing grid.
+
+    A pad whose short side is under one grid step wider than the track (e.g. the 0.3 mm CC pads of a
+    USB-C receptacle at 0.5 mm pitch) can contain no grid node at all, which makes the net unroutable.
+    Shifting the whole part by <= 0.05 mm is far below any placement tolerance, and a part whose pads
+    are all wide enough is left exactly where the placer put it."""
+    hw = RULES["track_width"] / 2
+    x0, y0 = design.board[0], design.board[1]
+    steps = sorted((k * 0.001 for k in range(-50, 51)), key=abs)
+    for c in design.components:
+        for axis in (0, 1):                      # 0 = x, 1 = y
+            tight = []
+            for pad, cx, cy, w, h in abs_pads(c):
+                if pad.kind == "np" or c.pin_nets.get(pad.number) is None:
+                    continue
+                size = w if axis == 0 else h
+                if size - 2 * hw < PITCH:
+                    tight.append(((cx - x0) if axis == 0 else (cy - y0), size / 2 - hw))
+            if not tight:
+                continue
+            # centre the pads on grid lines as exactly as possible: on a fine pitch the neighbouring pads'
+            # keep-out leaves only a few micrometres of slack either side of the pad centre-line
+            def worst(d):
+                return max(abs((v + d) / PITCH - round((v + d) / PITCH)) * PITCH for v, _ in tight)
+            best = min(steps, key=lambda d: (round(worst(d), 6), abs(d)))
+            if worst(best) <= min(half for _, half in tight) - 0.003:
+                if axis == 0:
+                    c.x += best
+                else:
+                    c.y += best
+
+
 def route_design(design: Design, plane: bool = True, attempts: int = 8) -> Design:
     """Route every net; on failure retry with the failing nets first."""
+    _align_fine_pads(design)
     nets = [n for n in design.nets]
 
     # estimated length per net from pad centres

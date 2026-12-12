@@ -9,9 +9,10 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { analyzeMesh, describeFace, describePair, fmtLen, splitIslands } from "./mesh-measure.js";
-import { applyRealisticLook, prepareStlGeometry, buildPartObject, materialFor, setWireframe, disposeObject } from "./viewer-look.js";
+import { applyRealisticLook, prepareStlGeometry, buildPartObject, materialFor, finishFor, setWireframe, disposeObject } from "./viewer-look.js";
 import * as Home from "./home.js";
 import * as Inspector from "./inspector.js";
+import * as Panel from "./assembly-panel.js";
 import * as Modes from "./modes.js";
 
 const Auth = window.NitoAuth;
@@ -484,6 +485,7 @@ function viewerInit() {
   V.gridObj = new THREE.GridHelper(160, 16, 0xb7c3d1, 0xd5dde6); V.scene.add(V.gridObj);
   V.axesOn = true; initAxes(V);
   new ResizeObserver(viewerFit).observe(el);
+  apWirePick();
   V.ready = true;
 }
 function viewerFit() {
@@ -555,7 +557,8 @@ function explodeSetup() {
 }
 function explodeApply(t) {
   const e = V.islands; if (!e) return;
-  e.root.children.forEach((ch) => { ch.visible = ch === e.group ? t > 0 : t === 0; });
+  const split = t > 0 || !!e.panel;            // the panel works on the separate parts, so it keeps them showing with the slider at 0
+  e.root.children.forEach((ch) => { ch.visible = ch === e.group ? split : !split; });
   const k = e.abs ? 1 : e.diag * 0.7;           // real parts carry their own pull distance in mm; cut islands scale with the size
   for (const { part, d } of e.parts) part.position.set(d[0] * t * k, d[1] * t * k, d[2] * t * k);
   applyWire();
@@ -579,14 +582,16 @@ async function explodeSetupReal() {
     for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(buf.buffer), 3));
     g.computeVertexNormals(); g.rotateX(-Math.PI / 2);                         // the same turn the STL preview gets (CAD Z is up)
-    const node = new THREE.Group(), m = new THREE.Mesh(g, base.material); m.castShadow = true; node.add(m);
-    node.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({ color: 0x1f2630, transparent: true, opacity: 0.5 })));
+    // its own material, so the assembly panel can ghost or highlight this part alone; the finish follows the part's material
+    const node = new THREE.Group(), m = new THREE.Mesh(g, p.material ? materialFor(p.material) : base.material.clone()); m.castShadow = true; node.add(m);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({ color: 0x1f2630, transparent: true, opacity: 0.5 }));
+    node.add(edges);
     group.add(node);
     const [ox, oy, oz] = p.off;
-    parts.push({ part: node, d: [ox, oz, -oy], name: p.name });                // CAD (x, y, z) -> viewer (x, z, -y)
+    parts.push({ part: node, d: [ox, oz, -oy], name: p.name, label: p.label || p.name, material: p.material || "", mesh: m, edges });   // CAD (x, y, z) -> viewer (x, z, -y)
   }
   base.parent.add(group);
-  V.islands = { group, parts, diag: r.data.diag, root: base.parent, abs: true, warnings: r.data.warnings || [] };
+  V.islands = { group, parts, diag: r.data.diag, root: base.parent, abs: true, warnings: r.data.warnings || [], tree: r.data.tree || null };
   return V.islands;
 }
 function sheetSync() {
@@ -598,7 +603,94 @@ function resetInspect() {
   $("secT").value = 50; $("expT").value = 40;
   ["tSection", "tExplode"].forEach((id) => $(id).setAttribute("aria-pressed", "false"));
   if (V.ready) V.renderer.clippingPlanes = [];
+  apReset();
   sheetSync();
+}
+/* ---- assembly panel: parts tree, show and hide, isolate, ghost, click to select ---- */
+const AP = { open: false, state: Panel.initialState(), rows: [], byName: new Map(), lookup: new Map(), down: null };
+const hex6 = (n) => "#" + (n & 0xffffff).toString(16).padStart(6, "0");
+function apReset() {
+  AP.open = false; AP.state = Panel.initialState(); AP.rows = []; AP.byName = new Map(); AP.lookup = new Map();
+  const el = $("cvParts"); if (el) el.hidden = true;
+  const b = $("tParts"); if (b) b.setAttribute("aria-pressed", "false");
+}
+/* Apply what the panel says to the viewer: which parts show, which are see-through, which is highlighted. */
+function apApply() {
+  const e = V.islands; if (!AP.open || !e || !e.abs) return;
+  const states = Panel.partStates(e.parts.map((p) => p.name), AP.state);
+  for (const p of e.parts) {
+    const st = states.get(p.name); if (!st) continue;
+    p.part.visible = st.visible;
+    const mat = p.mesh.material, ghost = st.opacity < 1;
+    mat.transparent = ghost; mat.opacity = st.opacity; mat.depthWrite = !ghost;
+    if (mat.emissive) { mat.emissive.setHex(st.selected ? 0x2f7de1 : 0x000000); mat.emissiveIntensity = st.selected ? 0.4 : 1; }
+    mat.needsUpdate = true;
+    p.edges.material.opacity = ghost ? 0.5 * st.opacity : 0.5;
+  }
+  applyWire();
+}
+function apRender() {
+  const e = V.islands; if (!AP.open || !e) return;
+  const names = e.parts.map((p) => p.name), c = Panel.counts(names, AP.state);
+  $("apList").innerHTML = Panel.rowsHtml(AP.rows, AP.state, esc, (n) => { const p = AP.byName.get(n); return hex6(finishFor(p && p.material).color); });
+  $("apCount").textContent = c.hidden ? `${c.shown} of ${c.total} showing` : `${c.total} parts`;
+  const g = $("apGhost"); g.setAttribute("aria-pressed", String(AP.state.ghost));
+  const sel = AP.state.selected && AP.byName.get(AP.state.selected);
+  $("apDetail").innerHTML = sel ? Panel.detailHtml({ name: sel.name, label: sel.label, material: sel.material }, esc) : "";
+  apApply();
+}
+function apDispatch(action) {
+  const e = V.islands; if (!AP.open || !e) return;
+  AP.state = Panel.reduce(AP.state, { names: e.parts.map((p) => p.name), ...action });
+  apRender();
+}
+async function apOpen() {
+  const btn = $("tParts");
+  if (!V.mesh || btn.disabled) return;
+  btn.disabled = true;
+  let real = null;
+  try { viewerStatus("Loading the parts", true); real = await explodeSetupReal(); } catch (_) { real = null; }
+  viewerStatus(""); btn.disabled = false;
+  if (!V.mesh) return;
+  if (!real) { toast("The parts list is for assemblies built from separate parts, and this is one solid."); return; }
+  AP.open = true; AP.state = Panel.initialState();
+  AP.rows = Panel.buildTree(real.parts.map((p) => ({ name: p.name, label: p.label })), real.tree);
+  AP.byName = new Map(real.parts.map((p) => [p.name, p]));
+  AP.lookup = new Map(real.parts.map((p) => [p.part, p.name]));
+  real.panel = true; explodeApply(V.exp ? $("expT").value / 100 : 0);
+  btn.setAttribute("aria-pressed", "true"); $("cvParts").hidden = false;
+  apRender();
+}
+function apClose() {
+  const e = V.islands;
+  if (e && AP.open) {                                   // put every part back the way the plain view had it
+    AP.state = Panel.initialState(); apApply(); e.panel = false; explodeApply(V.exp ? $("expT").value / 100 : 0);
+  }
+  apReset();
+}
+/* A click (not a drag) on the model selects the part under it; a click on nothing lets go. Parts that are ghosted are
+   passed over in favour of what is behind them, so a part inside another can be picked without hiding the outside one. */
+function apPick(ev) {
+  const e = V.islands; if (!AP.open || !e || !e.abs) return;
+  const r = V.renderer.domElement.getBoundingClientRect();
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -(((ev.clientY - r.top) / r.height) * 2 - 1)), V.camera);
+  const states = Panel.partStates(e.parts.map((p) => p.name), AP.state);
+  const live = e.parts.filter((p) => states.get(p.name).visible).map((p) => p.mesh);
+  const hits = ray.intersectObjects(live, false);
+  const named = hits.map((h) => ({ name: Panel.nameFromObject(h.object, AP.lookup), d: h.distance })).filter((h) => h.name);
+  const solid = named.find((h) => states.get(h.name).opacity === 1) || named[0];
+  const name = solid ? solid.name : null;
+  if (name === null) { if (AP.state.selected) apDispatch({ type: "select", name: AP.state.selected }); return; }
+  apDispatch({ type: "select", name });
+}
+function apWirePick() {
+  const dom = V.renderer.domElement;
+  dom.addEventListener("pointerdown", (ev) => { AP.down = { x: ev.clientX, y: ev.clientY, t: performance.now() }; });
+  dom.addEventListener("pointerup", (ev) => {
+    const d = AP.down; AP.down = null;
+    if (AP.open && d && Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 6 && performance.now() - d.t < 600) apPick(ev);
+  });
 }
 function viewerStatus(msg, loading) {
   const stage = $("cvStage"); let el = stage.querySelector(".cv-load");
@@ -1997,6 +2089,22 @@ $("tWire").addEventListener("click", (e) => { V.wire = !V.wire; e.currentTarget.
 $("tOrtho").addEventListener("click", (e) => { const on = V.camera !== V.ortho; setOrtho(on); e.currentTarget.setAttribute("aria-pressed", String(on)); });
 $("tSection").addEventListener("click", (e) => {
   if (!V.mesh) return; SEC.on = !SEC.on; e.currentTarget.setAttribute("aria-pressed", String(SEC.on)); applySection(); sheetSync();
+});
+$("tParts").addEventListener("click", () => { if (AP.open) apClose(); else apOpen(); });
+$("apClose").addEventListener("click", apClose);
+$("apShowAll").addEventListener("click", () => apDispatch({ type: "showAll" }));
+$("apGhost").addEventListener("click", () => apDispatch({ type: "ghost", on: !AP.state.ghost }));
+$("apList").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-ap]"), row = ev.target.closest(".ap-row"); if (!b || !row) return;
+  const name = row.dataset.name;
+  if (b.dataset.ap === "eye") apDispatch({ type: "toggle", name });
+  else if (b.dataset.ap === "pick") apDispatch({ type: "select", name });
+  else if (b.dataset.ap === "branch") apDispatch({ type: "branch", names: Panel.branchOf(AP.rows, name) });
+});
+$("apDetail").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-ap]"), sel = AP.state.selected; if (!b || !sel) return;
+  if (b.dataset.ap === "isolate") apDispatch({ type: "isolate", name: sel });
+  else if (b.dataset.ap === "clear") apDispatch({ type: "select", name: sel });
 });
 $("tExplode").addEventListener("click", async (e) => {
   const btn = e.currentTarget;

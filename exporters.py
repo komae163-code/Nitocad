@@ -1440,11 +1440,17 @@ def _named_meshes(obj: ShapeLike, label: str, parts: list[tuple[str, ShapeLike]]
     return [(label, *mesh_formats.mesh_from_shape(obj, tolerance))]
 
 
-def export_glb(obj: ShapeLike, path: Path, label: str = "part", parts: list[tuple[str, ShapeLike]] | None = None) -> Path:
+def export_glb(obj: ShapeLike, path: Path, label: str = "part", parts: list[tuple[str, ShapeLike]] | None = None,
+               part_materials: dict[str, str] | None = None, material: str | None = None) -> Path:
+    """`part_materials` maps each part's name to its material or finish, so the GLB carries real finishes
+    (see finishes.py). A single part with no `parts` list takes `material` instead."""
     import mesh_formats
 
     path = _prepare_output_path(path)
-    mesh_formats.write_glb(path, _named_meshes(obj, label, parts, 0.05))
+    finishes_by_name = dict(part_materials or {})
+    if material and not parts:
+        finishes_by_name.setdefault(label, material)
+    mesh_formats.write_glb(path, _named_meshes(obj, label, parts, 0.05), materials=finishes_by_name)
     return _assert_export_written(path, "GLB")
 
 
@@ -1478,6 +1484,7 @@ def export_all(
     bom: dict | None = None,
     tolerance_class: str = "m",
     drawing_override: dict[str, Any] | None = None,
+    part_materials: dict[str, str] | None = None,
 ) -> dict[str, Path]:
     """Export `obj` to every format in `formats` (default: every format in
     DEFAULT_FORMATS - step, stl, iges, dxf, pdf). Returns
@@ -1488,6 +1495,8 @@ def export_all(
 
     `drawing_override`: {"dxf"|"pdf": callable(path)} replaces the generic drawing for that format
     (a building writes its own plan, elevation and section sheets).
+
+    `part_materials`: {part name: material or finish}. Only the GLB uses it, to colour each part.
 
     `bom`: the parts-list dict from assembly_checks.bill_of_materials; when given, dxf/pdf
     add a parts list. `tolerance_class` (f, m, c, v) sets the ISO 2768 general tolerance note.
@@ -1519,7 +1528,7 @@ def export_all(
             elif fmt == "iges":
                 export_iges(obj, out_path)
             elif fmt == "glb":
-                export_glb(obj, out_path, label, parts)
+                export_glb(obj, out_path, label, parts, part_materials=part_materials, material=material)
             elif fmt == "3mf":
                 export_3mf(obj, out_path, label, parts)
             elif fmt == "urdf":

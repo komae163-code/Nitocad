@@ -63,7 +63,7 @@ _KNOWN_PARAMS: dict[str, frozenset[str]] = {
                        "keyway_width_mm", "keyway_depth_mm"}),
     "pulley": frozenset({"outer_diameter_mm", "belt_width_mm", "bore_diameter_mm", "thickness_mm", "groove_depth_mm"}),
     "sprocket": frozenset({"teeth", "chain_pitch_mm", "thickness_mm", "bore_diameter_mm"}),
-    "bearing": frozenset({"inner_diameter_mm", "outer_diameter_mm", "width_mm"}),
+    "bearing": frozenset({"inner_diameter_mm", "outer_diameter_mm", "width_mm", "detail", "seals"}),
     "spacer": frozenset({"outer_diameter_mm", "inner_diameter_mm", "length_mm"}),
     "washer": frozenset({"outer_diameter_mm", "inner_diameter_mm", "thickness_mm"}),
 }

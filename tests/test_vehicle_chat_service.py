@@ -91,9 +91,9 @@ def test_a_bare_request_is_asked_about_first_and_builds_nothing():
     assert out["charged"] == 0 and w.credits == 5 and out["part"] is None and out["intent"] == "answer"
     msg = out["assistant_message"]
     assert msg["content"].startswith("Before I build") and msg["meta"]["choices"][0]["question"] == "What size should it be?"
-    for ans in ("What size should it be? Garden, about 90 litre", "What is it made of? Steel tray and steel tube frame",
-                "How many wheels? One wheel"):
-        out = svc.run_turn(w.deps(), U, chat, ans)
+    # The card is one round: whatever comes back (here all three chips in one message) starts the build.
+    out = svc.run_turn(w.deps(), U, chat, "What size should it be? Garden, about 90 litre What is it made of? Steel tray "
+                       "and steel tube frame How many wheels? One wheel")
     assert out["part"] is not None and len(out["part"]["spec"]["parameters"]["parts"]) == 5
     assert out["part"]["spec"]["parameters"]["stage"] == {"shown": 1, "of": 3} and out["charged"] == 0
     out = svc.run_turn(w.deps(), U, chat, "Next step")

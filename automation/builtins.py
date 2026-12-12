@@ -477,6 +477,8 @@ def register_builtins(registry: Registry, *, generator: Any = None, llm_for: Any
         registry.register("ASSEMBLY_PACKAGE", make_assembly_package(generator), doc=DOCS["ASSEMBLY_PACKAGE"])
         from .system_build import register_system_builders
         register_system_builders(registry, generator=generator, llm_for=llm_for, runner=runner)
+    from .mech_assembly import register_mech_assembly
+    register_mech_assembly(registry, generator=generator, llm_for=llm_for)
     from .rail import register_rail
     register_rail(registry)
     if generator is not None:

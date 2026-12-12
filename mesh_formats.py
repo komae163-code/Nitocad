@@ -26,7 +26,7 @@ import re
 import struct
 import zipfile
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 from xml.sax.saxutils import quoteattr
 
 import numpy as np
@@ -177,6 +177,10 @@ _CHUNK_BIN = 0x004E4942
 _CAD_TO_GLTF = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]])
 
 
+_DEFAULT_GLB_MATERIAL = {"name": "part", "pbrMetallicRoughness": {"baseColorFactor": [0.78, 0.8, 0.84, 1.0],
+                                                                  "metallicFactor": 0.1, "roughnessFactor": 0.6}}
+
+
 def _vertex_normals(verts: np.ndarray, tris: np.ndarray) -> np.ndarray:
     tri_pts = verts[tris]
     fn = np.cross(tri_pts[:, 1] - tri_pts[:, 0], tri_pts[:, 2] - tri_pts[:, 0])   # area weighted
@@ -192,10 +196,35 @@ def _flat(verts: np.ndarray, tris: np.ndarray) -> Mesh:
     return verts[tris].reshape(-1, 3), np.arange(len(tris) * 3, dtype=np.int64).reshape(-1, 3)
 
 
-def write_glb(path: Path, meshes: Sequence[NamedMesh], *, flat: bool = False, generator: str = "NitoCAD") -> Path:
+def write_glb(path: Path, meshes: Sequence[NamedMesh], *, flat: bool = False, generator: str = "NitoCAD",
+              materials: Mapping[str, str] | None = None) -> Path:
     """One glTF node and mesh per named part. `flat` gives hard-edged faces, which suits meshes that came
     from an STL. B-rep tessellations already keep a separate vertex per face, so smooth normals there
-    only round the inside of a curved face, never across an edge."""
+    only round the inside of a curved face, never across an edge.
+
+    `materials` maps a part name to a material or finish description ("316 stainless", "blue paint",
+    "rubber"). Each part gets the glTF material for its finish (see finishes.py), so the file shows the same
+    metal, paint or rubber the web viewer does. A part with no entry gets the neutral grey it always had."""
+    import finishes
+
+    materials = materials or {}
+    gl_materials: list[dict] = []
+    material_index: dict[str, int] = {}
+
+    def material_for(part_name: str) -> int:
+        text = materials.get(part_name)
+        if text:
+            finish = finishes.finish_for(text)
+            key = finish.name
+            make = lambda: finishes.gltf_material(finish)  # noqa: E731
+        else:
+            key = "part"
+            make = lambda: dict(_DEFAULT_GLB_MATERIAL)  # noqa: E731
+        if key not in material_index:
+            material_index[key] = len(gl_materials)
+            gl_materials.append(make())
+        return material_index[key]
+
     if not meshes:
         raise MeshError("Nothing to export.")
     blob = bytearray()
@@ -229,7 +258,7 @@ def write_glb(path: Path, meshes: Sequence[NamedMesh], *, flat: bool = False, ge
                           "min": [float(x) for x in pos.min(axis=0)], "max": [float(x) for x in pos.max(axis=0)]})
         accessors.append({"bufferView": n_view, "componentType": 5126, "count": int(len(nor)), "type": "VEC3"})
         gl_meshes.append({"name": name, "primitives": [{"attributes": {"POSITION": base + 1, "NORMAL": base + 2},
-                                                        "indices": base, "material": 0, "mode": 4}]})
+                                                        "indices": base, "material": material_for(name), "mode": 4}]})
         nodes.append({"name": name, "mesh": len(gl_meshes) - 1})
     if not nodes:
         raise MeshError("Nothing to export.")
@@ -243,8 +272,7 @@ def write_glb(path: Path, meshes: Sequence[NamedMesh], *, flat: bool = False, ge
         "scenes": [{"nodes": list(range(len(nodes)))}],
         "nodes": nodes,
         "meshes": gl_meshes,
-        "materials": [{"name": "part", "pbrMetallicRoughness": {"baseColorFactor": [0.78, 0.8, 0.84, 1.0],
-                                                                 "metallicFactor": 0.1, "roughnessFactor": 0.6}}],
+        "materials": gl_materials,
         "accessors": accessors,
         "bufferViews": views,
         "buffers": [{"byteLength": len(blob)}],

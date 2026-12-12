@@ -98,6 +98,8 @@ def _explode_mesh(spec: dict[str, Any], parts: list[dict[str, Any]], group: str 
             dirs, fixed, scales, sequence = plan["directions"], plan["fixed"], plan["scales"], plan["sequence"]
             contact = []                       # mated parts must come apart, so none is allowed to stay overlapping
     out = explode_mesh.build(meshes, directions=dirs, fixed=fixed, intended_contact=contact, scales=scales, sequence=sequence)
+    if out.get("ok"):
+        explode_mesh.attach_materials(out, parts)
     if out.get("ok") and plan is not None:
         out["base"] = plan["fixed"]
         out["tree"] = plan["tree"]            # {part: the part it is mated to}, for a component tree and subassembly picking

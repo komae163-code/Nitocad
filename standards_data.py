@@ -162,7 +162,15 @@ HINTS = {
     ),
     "std_bearing": (
         "designation is an ISO 15 deep-groove ball bearing number such as 6205 or 608 (bore, outer diameter and "
-        "width come from the standard; do not set them). Axis +Z, from the origin up by the bearing width."
+        "width come from the standard; do not set them). Axis +Z, from the origin up by the bearing width. It is built "
+        "with raceway grooves, balls and a cage as one solid; seals=true adds a seal disc each side, and "
+        "detail=\"envelope\" gives the plain ring."
+    ),
+    "pillow_block": (
+        "Split pillow-block housing for ball bearings. Give a designation such as 6205 (sets the seat and the shaft) or "
+        "bearing_outer_diameter_mm, bearing_width_mm and shaft_diameter_mm; seats is 1 or 2 bearings. Optional "
+        "mount_bolt_diameter_mm and cap_bolt_diameter_mm. Shaft axis +Z through the origin, z from 0 to the housing "
+        "length, cap toward +Y and foot toward -Y. A bearing sits at z = the end wall (the housing reports its seat positions)."
     ),
 }
 

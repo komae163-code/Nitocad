@@ -68,7 +68,8 @@ Choose exactly one part_type from this list, and extract only the parameters rel
 - socket_cap_screw: size (e.g. "M6"), length_mm. Standard ISO 4762
 - hex_nut: size (e.g. "M10"). Standard ISO 4032
 - fastener: standard ("ISO_4762"|"ISO_4017"|"ISO_4032"|"ISO_7089"), size (e.g. "M8"), length_mm (screws only)
-- std_bearing: designation (ISO 15 number, e.g. "6205")
+- std_bearing: designation (ISO 15 number, e.g. "6205"); optional seals (true for a sealed -2RS look), detail ("detailed" has balls and a cage, the default)
+- pillow_block: split housing for ball bearings. designation (e.g. "6205") or bearing_outer_diameter_mm, bearing_width_mm, shaft_diameter_mm; seats (1 or 2); optional mount_bolt_diameter_mm, cap_bolt_diameter_mm
 - key: shaft_diameter_mm, length_mm, form ("A"|"B")
 - asme_flange: standard ("ASME_B16_5_150"), nps (string e.g. "4"), flange_type ("slip_on"|"blind")
 - o_ring: inner_diameter_mm, cross_section_mm (standard series)

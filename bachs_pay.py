@@ -80,9 +80,32 @@ def _post(path: str, payload: dict[str, Any], idempotency_key: str) -> dict[str,
     except httpx.HTTPError as exc:
         raise PaymentError(f"Could not reach Bachs: {exc}") from exc
     if resp.status_code >= 400:
-        logger.error("bachs api error %s on %s: %s", resp.status_code, path, resp.text[:300])
-        raise PaymentError("Bachs rejected the checkout request.")
+        reason = _error_reason(resp)
+        logger.error("bachs api error %s on %s: %s", resp.status_code, path, reason)
+        raise PaymentError(f"Bachs rejected the checkout request (HTTP {resp.status_code}{': ' + reason if reason else ''}).")
     return resp.json()
+
+
+def _error_reason(resp) -> str:
+    """Short, safe reason from a Bachs error reply: its error code and message only, never the whole body."""
+    try:
+        body = resp.json()
+    except ValueError:
+        return ""
+    if isinstance(body, dict) and isinstance(body.get("error"), dict):
+        body = body["error"]
+    if not isinstance(body, dict):
+        return ""
+    bits = []
+    for key in ("error_code", "code", "type"):
+        if isinstance(body.get(key), str) and body[key]:
+            bits.append(body[key])
+            break
+    for key in ("message", "detail", "error_description", "error"):
+        if isinstance(body.get(key), str) and body[key]:
+            bits.append(body[key])
+            break
+    return " - ".join(bits)[:160]
 
 
 def create_ngn_pass_checkout(wallet_address: str, plan: str, email: str,
@@ -108,6 +131,8 @@ def create_ngn_pass_checkout(wallet_address: str, plan: str, email: str,
     )
     db.record_bachs_checkout(resp["checkout_id"], wallet, "pass", plan=plan, amount=amount, currency="NGN")
     return resp["checkout_url"]
+
+
 
 
 def create_subscription_checkout(wallet_address: str, plan: str, email: str,

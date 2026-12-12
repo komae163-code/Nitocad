@@ -51,6 +51,9 @@ _BARE_WHEEL = re.compile(r"(?:^|_)wheel(?:_(?:l|r|left|right|f[lr]|r[lr]|front|r
 _PAIR = re.compile(r"^(?P<a>.*?)(?P<s>_left|_right|_l|_r)(?P<b>(?:_.*)?)$", re.I)
 _CORNER = re.compile(r"_(?P<c>f[lr]|r[lr])(?=_|$)", re.I)             # wheel_fl_tyre, panels_door_rr
 _LEFT = {"_left", "_l"}
+# A hollow lofted skin (shaped_car_body). Its bounding box is the whole car, so it must not count as touching everything
+# inside it: parts have to stand on the floor, the rails and the subframe, as they would in the real car.
+_SHELL = re.compile(r"(?:^|_)(?:skin|shell)$", re.I)
 # (min, max) of height/length and width/length. Only kinds where a wrong ratio is plainly a fault.
 RATIOS = {"car": {"h/l": (0.20, 0.45), "w/l": (0.30, 0.55)}, "truck": {"h/l": (0.25, 0.70), "w/l": (0.25, 0.50)}}
 
@@ -85,7 +88,8 @@ def _overlap_vol(a: tuple[float, ...], b: tuple[float, ...]) -> float:
 
 # ------------------------------------------------------------------------------ the checklist
 def check_geometry(parts: list[dict[str, Any]], bbox_fn: BBoxFn, *, kind: str | None = None,
-                   intended_contact: list[tuple[str, str]] | None = None) -> list[dict[str, Any]]:
+                   intended_contact: list[tuple[str, str]] | None = None,
+                   target: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """Findings for the placed parts, worst first. [] means the checklist is clean."""
     boxes = world_boxes(parts, bbox_fn)
     if len(boxes) < 2:
@@ -95,16 +99,42 @@ def check_geometry(parts: list[dict[str, Any]], bbox_fn: BBoxFn, *, kind: str | 
     dims = [hi[i] - lo[i] for i in range(3)]
     tol = max(2.0, 0.002 * max(dims))
     skip = {frozenset(p) for p in (intended_contact or [])}
-    body = max(boxes, key=lambda n: _vol(boxes[n]))
+    shells = {n for n in boxes if _SHELL.search(n)}
+    hull = max(boxes, key=lambda n: _vol(boxes[n]))                       # the outline of the car: used for wheel_poke
+    body = max((n for n in boxes if n not in shells), key=lambda n: _vol(boxes[n]), default=hull)    # the root of the chain
     out: list[dict[str, Any]] = []
+
+    # size: the finished model against the sizes the request asked for (vehicle_dims.py). The overall box of every part,
+    # so a body that is the right size with an exhaust hanging out of the back is caught too.
+    if target:
+        want = target.get("built") or target
+        off = []
+        for name, got, w, rel in (("length", dims[0], want.get("length"), 0.06), ("width", dims[1], want.get("width"), 0.06),
+                                  ("height", dims[2], want.get("height"), 0.08)):
+            if isinstance(w, (int, float)) and w > 0 and abs(got - w) / w > rel:
+                off.append(f"{name} is {got:.0f} mm, the request ({target.get('label', 'the target')}) needs about {w:.0f} mm")
+        if off:
+            out.append(_finding("size", "fix", [], "overall size is off: " + "; ".join(off),
+                                "Set the body to the requested overall size (" + "; ".join(off) + "). Change body_len, body_w and "
+                                "body_h on the body module and keep wheels, tyres and every part placed from the body's length, "
+                                "so nothing sticks out of the ends."))
 
     # floating: parts not connected to the body through touching boxes
     names = list(boxes)
+    prefix = {sh: sh[: -len(_SHELL.search(sh).group(0))] for sh in shells}      # "exterior_skin" -> "exterior_"
+
+    def joined(a: str, b: str) -> bool:
+        """Touching boxes, except that a hollow shell holds only the panels of its own module, not what is inside it."""
+        for sh, other in ((a, b), (b, a)):
+            if sh in shells and not other.startswith(prefix[sh]):
+                return False
+        return _gap(boxes[a], boxes[b]) <= tol
+
     seen, stack = {body}, [body]
     while stack:
         cur = stack.pop()
         for n in names:
-            if n not in seen and _gap(boxes[cur], boxes[n]) <= tol:
+            if n not in seen and joined(cur, n):
                 seen.add(n)
                 stack.append(n)
     loose = [n for n in names if n not in seen]
@@ -122,7 +152,7 @@ def check_geometry(parts: list[dict[str, Any]], bbox_fn: BBoxFn, *, kind: str | 
             res = VO.find_overlaps(parts, skip_pairs=lambda a, b: frozenset((a, b)) in skip or bool(_TYRE.search(a) and _TYRE.search(b)))
             for r in res["overlaps"]:
                 small = min(_vol(boxes[r["a"]]), _vol(boxes[r["b"]]))
-                if small > 0 and r["volume_mm3"] / small > OVERLAP_SHARE and body not in (r["a"], r["b"]):
+                if small > 0 and r["volume_mm3"] / small > OVERLAP_SHARE and body not in (r["a"], r["b"]) and hull not in (r["a"], r["b"]):
                     deep.append((r["volume_mm3"] / small, r["a"], r["b"]))
         except Exception:  # noqa: BLE001 - no overlap model available: the other checks still run
             deep = []
@@ -145,7 +175,7 @@ def check_geometry(parts: list[dict[str, Any]], bbox_fn: BBoxFn, *, kind: str | 
         if below:
             out.append(_finding("wheels", "fix", below, "hangs below the wheels: " + ", ".join(below[:4]),
                                 "Raise " + ", ".join(below[:4]) + " so nothing hangs below the wheels, or lower the wheels."))
-        bw = boxes[body]
+        bw = boxes[hull]
         poke = [n for n in wheels if (bw[1] - boxes[n][1] > 0.35 * (boxes[n][4] - boxes[n][1]))
                 or (boxes[n][4] - bw[4] > 0.35 * (boxes[n][4] - boxes[n][1]))]
         if poke:
@@ -171,6 +201,8 @@ def check_geometry(parts: list[dict[str, Any]], bbox_fn: BBoxFn, *, kind: str | 
             pairs.setdefault(key, {})["L" if c.group("c")[1].lower() == "l" else "R"] = n
             continue
         m = _PAIR.match(n)
+        if m and re.search(r"(?:^|_)(?:l|r|left|right)(?:_|$)", m.group("b"), re.I):
+            continue                                           # wheel_front_left_bearing_left: the second _left is the wheel's own side
         if m:
             pairs.setdefault((m.group("a").lower(), m.group("b").lower()), {})["L" if m.group("s").lower() in _LEFT else "R"] = n
     for (_a, _b), pr in pairs.items():
@@ -281,7 +313,7 @@ def inspect_vehicle(vspec: dict[str, Any], *, expand: Callable[[dict[str, Any]],
                     bbox_fn: BBoxFn, revise_fn: ReviseFn | None = None, vision_fn: VisionFn | None = None,
                     meshes_fn: Callable[[list[dict[str, Any]]], dict[str, tuple[Any, Any]]] | None = None,
                     work_dir: str | Path | None = None, kind: str | None = None, max_passes: int = MAX_PASSES,
-                    on_step: Callable[..., None] | None = None) -> dict[str, Any]:
+                    on_step: Callable[..., None] | None = None, target: dict[str, Any] | None = None) -> dict[str, Any]:
     """Check, fix, check again, at most `max_passes` fixes. `expand(vspec)` returns (placed parts, intended contact
     pairs) or None when the spec cannot be placed. Returns {"vspec", "changed", "passes", "findings", "visual",
     "summary"}. Never raises: any failure ends the loop with the best design so far."""
@@ -298,7 +330,7 @@ def inspect_vehicle(vspec: dict[str, Any], *, expand: Callable[[dict[str, Any]],
                 break
             parts, contact = placed
             say("Inspecting the finished model", f"check {n + 1}: floating parts, overlaps, wheels, symmetry")
-            found = check_geometry(parts, bbox_fn, kind=kind, intended_contact=contact)
+            found = check_geometry(parts, bbox_fn, kind=kind, intended_contact=contact, target=target)
             if vision_fn is not None:
                 try:
                     boxes = world_boxes(parts, bbox_fn)

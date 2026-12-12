@@ -258,6 +258,35 @@ def test_unknown_pack_is_refused(bachs, monkeypatch):
         bachs_pay.create_topup_checkout(WALLET, "mega", "https://a", "https://b")
 
 
+class _Reply:
+    def __init__(self, status, body):
+        self.status_code, self._body, self.text = status, body, str(body)
+
+    def json(self):
+        if isinstance(self._body, Exception):
+            raise self._body
+        return self._body
+
+
+def test_rejection_shows_status_and_bachs_reason(monkeypatch):
+    monkeypatch.setattr(bachs_pay.settings, "BACHS_API_KEY", "sk_live_x", raising=False)
+    monkeypatch.setattr(bachs_pay.httpx, "post",
+                        lambda *a, **k: _Reply(403, {"error_code": "capability_not_enabled",
+                                                     "message": "Subscriptions are not enabled for this account"}))
+    with pytest.raises(PaymentError) as err:
+        bachs_pay._post("/v1/checkout-sessions", {}, "k")
+    assert "HTTP 403" in err.value.message
+    assert "capability_not_enabled" in err.value.message
+
+
+def test_rejection_with_unreadable_body_still_gives_status(monkeypatch):
+    monkeypatch.setattr(bachs_pay.settings, "BACHS_API_KEY", "sk_live_x", raising=False)
+    monkeypatch.setattr(bachs_pay.httpx, "post", lambda *a, **k: _Reply(401, ValueError("not json")))
+    with pytest.raises(PaymentError) as err:
+        bachs_pay._post("/v1/checkout-sessions", {}, "k")
+    assert err.value.message == "Bachs rejected the checkout request (HTTP 401)."
+
+
 # ---------------------------------------------------------------- naira ------
 
 @pytest.fixture
