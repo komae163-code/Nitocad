@@ -329,3 +329,29 @@ def test_the_mid_engined_example_is_clean_in_the_real_kernel():
     hi = [max(b[i + 3] for b in boxes.values()) for i in range(3)]
     assert [round(hi[i] - lo[i]) for i in range(3)] == [4550, 1974, 1190] or abs(hi[0] - lo[0] - 4550) < 5
     assert VI.check_geometry(parts, fn, kind="car", intended_contact=[]) == []
+
+
+def test_the_cabin_opening_stays_inside_the_flat_top():
+    """A cut through the curved shoulder leaves a mesh with open edges, so the opening ends before the shoulder starts."""
+    for who in ("a supercar", "a sedan", "a pickup", "an SUV", "Lamborghini Aventador"):
+        t = VD.target_for(who, "car")
+        spec, _, _ = VD.apply_target(example("car"), t)
+        ex = VS.expand_vehicle(spec, None, None, None)
+        feats = next(p for p in ex["parts"] if p["name"] == "exterior_skin")["parameters"]["features"]
+        opening = next(f for f in feats if f["id"] == "cabin_open")["profile"]["height"] / 2
+        shoulder_start = t["fit"]["body_w"] / 2 - t["fit"]["waist"] - t["fit"]["r_top"]
+        assert opening <= shoulder_start, who
+
+
+def test_every_part_of_the_cars_passes_the_apps_own_per_solid_verification():
+    import pytest
+    pytest.importorskip("cadquery")
+    import assembly
+    import geometry_verify as GV
+    import vehicle_build as VB
+    import vehicle_chat as VCH
+    for name in ("sports_car",):
+        built = VCH.to_chat_spec(example(name), bbox_fn=VB.kernel_bbox_fn())
+        shapes = [(p["name"], assembly.TEMPLATES[p["part_type"]](dict(p.get("parameters", {}))).val())
+                  for p in built["spec"]["parameters"]["parts"]]
+        assert GV.verify_solids(shapes)[1] == [], name

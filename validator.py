@@ -314,8 +314,7 @@ def validate_bearing(params: dict[str, Any]) -> ValidationResult:
     
     if width <= 0:
         result.add_error("Width must be positive")
-    _check_bearing_detail(params, result)
-
+    
     return result
 
 def validate_simple_box(params: dict[str, Any]) -> ValidationResult:
@@ -1004,42 +1003,12 @@ def validate_fastener(params: dict[str, Any]) -> ValidationResult:
     return result
 
 
-def _check_bearing_detail(params: dict[str, Any], result: ValidationResult) -> None:
-    detail = params.get('detail', 'detailed')
-    if str(detail).strip().lower() not in ('detailed', 'envelope'):
-        result.add_error('detail must be "detailed" (balls and cage) or "envelope" (the plain ring).')
-
-
 def validate_std_bearing(params: dict[str, Any]) -> ValidationResult:
     from standards_data import lookup_bearing
     result = ValidationResult()
     try:
         lookup_bearing(params.get('designation', '6205'))
     except ValueError as exc:
-        result.add_error(str(exc))
-    _check_bearing_detail(params, result)
-    return result
-
-
-def validate_pillow_block(params: dict[str, Any]) -> ValidationResult:
-    """The housing's sizes must work (shaft smaller than the seat, room for the cap bolts). The arithmetic is
-    bearing_geometry.pillow_block_plan, which raises ValueError with the reason."""
-    import bearing_geometry
-    from standards_data import lookup_bearing
-    result = ValidationResult()
-    try:
-        if params.get('designation'):
-            spec = lookup_bearing(params['designation'])
-            d, D, B = spec['d'], spec['D'], spec['B']
-        else:
-            D = float(params.get('bearing_outer_diameter_mm', 52.0))
-            B = float(params.get('bearing_width_mm', 15.0))
-            d = float(params.get('shaft_diameter_mm', 25.0))
-        seats = int(params.get('seats', 1))
-        cap = params.get('cap_bolt_diameter_mm')
-        bearing_geometry.pillow_block_plan(D, B, d, seats, float(params.get('mount_bolt_diameter_mm', 8.0)),
-                                           float(cap) if cap else None)
-    except (ValueError, TypeError) as exc:
         result.add_error(str(exc))
     return result
 
@@ -1370,7 +1339,6 @@ def _validator_table() -> dict[str, Any]:
         'hex_nut': validate_hex_nut,
         'fastener': validate_fastener,
         'std_bearing': validate_std_bearing,
-        'pillow_block': validate_pillow_block,
         'key': validate_key,
         'asme_flange': validate_asme_flange,
         'o_ring': validate_o_ring,

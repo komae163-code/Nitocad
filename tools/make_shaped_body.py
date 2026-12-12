@@ -72,11 +72,12 @@ def build(doors: int) -> dict:
         "nose_drop": _p(120, 40, 450), "tail_drop": _p(70, 0, 350), "crown": _p(25, 0, 80), "r_top": _p(120, 40, 260),
         "r_bot": _p(15, 5, 40), "waist": _p(30, 0, 90), "port_x": _p(-1500, -3000, 3000), "port_y": _p(95, -600, 600),
     }
+    # cab_hw is inside the flat top: a cut through the curved shoulder leaves a mesh with open edges
     d: dict[str, str] = {
         "hl": "=body_len/2", "hw": "=body_w/2", "fx": "=wheelbase/2", "wheel_r": "=wheel_dia/2", "arch_dia": "=wheel_dia + 90",
         "nose_x": "=hl - nose_len", "tail_x": "=-hl + tail_len",
         "cbf": "=hl - cabin_front", "cbr": "=-hl + rear_bay", "rf": "=cbf - windscreen_run", "rr": "=cbr + rear_glass_run",
-        "cab_hw": "=hw - waist - 80", "roof_hw": "=cab_hw - glass_t",
+        "cab_hw": "=hw - waist - r_top - 10", "roof_hw": "=cab_hw - glass_t",
         "win_off": "=cab_hw - glass_t/2", "wy_in": "=track/2 - tyre_w/2 - 20", "pocket_w": "=hw - skin_t - wy_in",
         "floor_end": "=min(cbf, fx - arch_dia/2 - 10)", "fl_hw": "=hw - waist - r_bot - 8", "fl_w": "=2*(hw - waist - r_bot - 8)",
         "door_off": "=hw - waist + wall/2", "door_z0": "=ground_clr + 120", "door_z1": "=belt_z - 30",
@@ -203,6 +204,7 @@ def build(doors: int) -> dict:
         {"name": "tail_slope_clears_axle", "expr": "=tail_x < -fx - 60", "message": "the tail slope starts over the rear wheel; shorten tail_len"},
         {"name": "nose_slope_clears_axle", "expr": "=nose_x > fx + 60", "message": "the nose slope starts over the front wheel; shorten nose_len"},
         {"name": "cabin_roof_has_length", "expr": "=rf - rr > 300", "message": "the roof is too short; reduce windscreen_run or rear_glass_run"},
+        {"name": "cabin_wide_enough", "expr": "=cab_hw > 450", "message": "the cabin is too narrow; reduce r_top or widen the body"},
         {"name": "cabin_inside_body", "expr": "=cbr > -hl + 100 and cbf < hl - 100", "message": "the cabin runs into the nose or tail"},
         {"name": "door_has_length", "expr": "=door_x1 - door_x0 > 350", "message": "the doors are too short; widen the wheelbase or shrink the wheel"},
     ]

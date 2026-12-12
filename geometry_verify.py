@@ -329,6 +329,11 @@ def _kernel_mesher(shape: Any, tolerance: float = 0.1, angular: float = 0.2) -> 
     return [(float(p.x), float(p.y), float(p.z)) for p in verts], [tuple(t) for t in tris]
 
 
+# Meshing a trimmed B-spline surface can fail or leave open edges at one tolerance and close cleanly at another. The solid is
+# checked at each setting in turn and fails only if none of them gives a closed mesh, so a truly broken solid still fails.
+MESH_SETTINGS = ((0.1, 0.2), (0.05, 0.1), (0.2, 0.3), (0.5, 0.5))
+
+
 def _solids_of(shape: Any) -> list[Any]:
     try:
         sols = list(shape.Solids())
@@ -337,10 +342,28 @@ def _solids_of(shape: Any) -> list[Any]:
     return sols or [shape]
 
 
+def _closed_problem(solid: Any, mesher: Any, retry: bool) -> str | None:
+    """None when the solid meshes to a closed surface, else what is wrong. With `retry` the kernel mesher is tried at each
+    setting in MESH_SETTINGS and the first closed mesh wins; the message is the one from the first setting."""
+    first: str | None = None
+    for tol, ang in (MESH_SETTINGS if retry else ((None, None),)):
+        try:
+            verts, tris = mesher(solid, tol, ang) if tol is not None else mesher(solid)
+            ok, info = mesh_is_closed(verts, tris)
+            if ok:
+                return None
+            msg = f"is not a closed solid ({info['open_edges']} open edges, {info['overshared_edges']} over-shared edges)"
+        except Exception as exc:  # noqa: BLE001
+            msg = f"could not be checked: {str(exc)[:80]}"
+        first = first or msg
+    return first
+
+
 def verify_solids(parts: list[tuple[str, Any]], mesher: Any = None) -> tuple[dict[str, bool], list[str], dict[str, Any]]:
     """Verify an assembly part by part. `parts` is [(name, shape)] (assembly.get_assembly_parts). Every solid of every
     part must be a valid B-rep and tessellate to a closed surface on its own. Returns (checks, errors, measured).
     This replaces the merged-mesh watertight test for vehicles and other multi-part builds."""
+    custom_mesher = mesher
     mesher = mesher or _kernel_mesher
     checks: dict[str, bool] = {}
     errors: list[str] = []
@@ -356,11 +379,7 @@ def verify_solids(parts: list[tuple[str, Any]], mesher: Any = None) -> tuple[dic
                 if hasattr(solid, "isValid") and not solid.isValid():
                     problem = "is not a valid solid"
                 else:
-                    verts, tris = mesher(solid)
-                    ok, info = mesh_is_closed(verts, tris)
-                    if not ok:
-                        problem = (f"is not a closed solid ({info['open_edges']} open edges, "
-                                   f"{info['overshared_edges']} over-shared edges)")
+                    problem = _closed_problem(solid, mesher, retry=custom_mesher is None)
             except Exception as exc:  # noqa: BLE001
                 problem = f"could not be checked: {str(exc)[:80]}"
             if problem:

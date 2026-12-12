@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pricing | NitoCAD</title>
-<meta name="description" content="NitoCAD plans: start free, or subscribe to Pro or Max for unlimited projects, GPT and every export format, including STEP, IGES, DXF and PDF.">
+<meta name="description" content="NitoCAD plans: start free, or subscribe to Pro or Max for unlimited projects, Expert AI and every export format, including STEP, IGES, DXF and PDF.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -61,9 +61,6 @@
   tbody tr:last-child td{border-bottom:0;}
   .yes{color:var(--ok);font-weight:700;}
   .no{color:var(--ink-soft);}
-  .cur-switch{display:flex;gap:8px;align-items:center;margin:14px 0;font-size:.9rem;color:var(--ink-soft);}
-  .cur-switch button{font:inherit;padding:6px 14px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;border-radius:999px;}
-  .cur-switch button[aria-pressed="true"]{background:var(--ink);color:var(--paper);}
   .fine{margin-top:14px;color:var(--ink-soft);font-size:.9rem;line-height:1.65;max-width:72ch;}
   .packs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px;}
   .pack{border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:6px;background:#fff;}
@@ -98,14 +95,14 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NitoCAD">
 <meta property="og:title" content="Pricing | NitoCAD">
-<meta property="og:description" content="NitoCAD plans: start free, or subscribe to Pro or Max for unlimited projects, GPT and every export format, including STEP, IGES, DXF and PDF.">
+<meta property="og:description" content="NitoCAD plans: start free, or subscribe to Pro or Max for unlimited projects, Expert AI and every export format, including STEP, IGES, DXF and PDF.">
 <meta property="og:url" content="https://nitocad.vercel.app/pricing.html">
 <meta property="og:image" content="https://nitocad.vercel.app/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Pricing | NitoCAD">
-<meta name="twitter:description" content="NitoCAD plans: start free, or subscribe to Pro or Max for unlimited projects, GPT and every export format, including STEP, IGES, DXF and PDF.">
+<meta name="twitter:description" content="NitoCAD plans: start free, or subscribe to Pro or Max for unlimited projects, Expert AI and every export format, including STEP, IGES, DXF and PDF.">
 <meta name="twitter:image" content="https://nitocad.vercel.app/og-image.png">
 <!-- seo:end -->
 <script defer src="/_vercel/insights/script.js"></script>
@@ -128,12 +125,6 @@
     <h1>Plans</h1>
     <p class="lead">Build without counting. Subscribers get unlimited projects and every export format, and AI generation runs on a usage allowance that resets every week.</p>
 
-    <div class="cur-switch" role="group" aria-label="Currency">
-      <span>Pay in</span>
-      <button type="button" data-cur-btn="USD" aria-pressed="true">USD</button>
-      <button type="button" data-cur-btn="NGN" aria-pressed="false">Naira (NGN)</button>
-    </div>
-
     <div class="plans">
       <section class="card" aria-labelledby="plan-free">
         <h3 id="plan-free">Free</h3>
@@ -141,7 +132,7 @@
         <p>Try NitoCAD on a real part before you commit.</p>
         <ul>
           <li>A starter allowance of AI generations, valid for 90 days</li>
-          <li>DeepSeek AI</li>
+          <li>Standard AI</li>
           <li>Free STL preview before you pay</li>
           <li>Every export format</li>
         </ul>
@@ -153,13 +144,13 @@
       <section class="card best" aria-labelledby="plan-pro">
         <span class="badge">Most popular</span>
         <h3 id="plan-pro">Pro</h3>
-        <div class="amount"><b><span class="cur">$</span><span data-usd="pro">20</span></b><span class="per">per month</span></div>
+        <div class="amount"><b>$<span data-usd="pro">20</span></b><span>per month</span></div>
         <p>For engineers who design in NitoCAD every week.</p>
         <ul>
           <li>Unlimited chats and projects</li>
-          <li>DeepSeek and GPT</li>
+          <li>Standard and Expert AI</li>
           <li>An AI allowance that resets every week</li>
-          <li>When GPT use reaches the allowance, DeepSeek keeps working</li>
+          <li>When Expert use reaches the allowance, Standard keeps working</li>
         </ul>
         <div class="meterbox" data-meter="pro" hidden></div>
         <div class="status" data-status="pro"></div>
@@ -168,13 +159,13 @@
 
       <section class="card" aria-labelledby="plan-max">
         <h3 id="plan-max">Max</h3>
-        <div class="amount"><b><span class="cur">$</span><span data-usd="max">80</span></b><span class="per">per month</span></div>
+        <div class="amount"><b>$<span data-usd="max">80</span></b><span>per month</span></div>
         <p>For heavy daily use and the hardest designs.</p>
         <ul>
           <li>Everything in Pro</li>
-          <li>Claude, our most capable model</li>
+          <li>Our most capable Expert model</li>
           <li>A weekly allowance about five times larger than Pro's</li>
-          <li>DeepSeek keeps working when the allowance is used</li>
+          <li>Standard keeps working when the allowance is used</li>
         </ul>
         <div class="meterbox" data-meter="max" hidden></div>
         <div class="status" data-status="max"></div>
@@ -191,10 +182,10 @@
           <tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col" class="pro">Pro</th><th scope="col" class="max">Max</th></tr>
         </thead>
         <tbody>
-          <tr><td>Price</td><td>$0</td><td class="pro"><span class="cur">$</span><span data-usd="pro">20</span> <span class="per2">/ month</span></td><td class="max"><span class="cur">$</span><span data-usd="max">80</span> <span class="per2">/ month</span></td></tr>
+          <tr><td>Price</td><td>$0</td><td class="pro">$<span data-usd="pro">20</span> / month</td><td class="max">$<span data-usd="max">80</span> / month</td></tr>
           <tr><td>AI generation</td><td>Starter allowance</td><td class="pro">Included, resets weekly</td><td class="max">Included, about 5x Pro, resets weekly</td></tr>
-          <tr><td>AI model intelligence</td><td>DeepSeek</td><td class="pro">DeepSeek and GPT</td><td class="max">DeepSeek, GPT and Claude</td></tr>
-          <tr><td>When the allowance is used up</td><td>Add a boost</td><td class="pro">DeepSeek keeps working</td><td class="max">DeepSeek keeps working</td></tr>
+          <tr><td>AI model intelligence</td><td>Standard</td><td class="pro">Standard and Expert</td><td class="max">Standard and our most capable Expert</td></tr>
+          <tr><td>When the allowance is used up</td><td>Add a boost</td><td class="pro">Standard keeps working</td><td class="max">Standard keeps working</td></tr>
           <tr><td>Chats and projects</td><td>Up to 200</td><td class="pro">Unlimited</td><td class="max">Unlimited</td></tr>
           <tr><td>Free STL preview before you pay</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
           <tr><td>B-rep solid models</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
@@ -208,7 +199,7 @@
     <p class="fine">AI generation is the one metered part. Your allowance shows as a usage bar in your account and resets every week. Everything else in the table is not counted.</p>
 
     <h2 class="section">Need more AI usage?</h2>
-    <p class="fine">A boost adds AI usage on top of your plan and never expires. Buying any boost also unlocks GPT for your account, even without a plan. Prefer to pay in BOT? Buy usage inside <a href="studio.html">Workspace</a>.</p>
+    <p class="fine">A boost adds AI usage on top of your plan and never expires. It does not unlock Expert models, which follow your plan. Prefer to pay in BOT? Buy usage inside <a href="studio.html">Workspace</a>.</p>
     <div class="packs" id="packs"></div>
 
     <h2 class="section">Questions</h2>
@@ -252,7 +243,7 @@
   "use strict";
   var API = (window.NITOCAD_CONFIG && window.NITOCAD_CONFIG.apiBase) || "";
   var Auth = window.NitoAuth;
-  var state = { plans: null, pending: null, currency: "USD", sub: null };
+  var state = { plans: null, pending: null };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
@@ -265,30 +256,6 @@
   }
   function clearMsg() { $("#msg").className = "msg"; }
 
-  /* ---- currency: USD recurring, or Naira prepaid passes (Bachs has no Naira subscriptions) ---- */
-  function fmtNgn(v) { return Number(v).toLocaleString("en-NG", { maximumFractionDigits: 0 }); }
-  function applyCurrency() {
-    var ngn = state.currency === "NGN";
-    var data = state.plans;
-    $all("[data-cur-btn]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.curBtn === state.currency)); });
-    $all(".cur").forEach(function (el) { el.textContent = ngn ? "\u20A6" : "$"; });
-    $all(".per").forEach(function (el) { el.textContent = ngn ? "for " + ((data && data.ngn_pass_days) || 30) + " days, pay again to extend" : "per month"; });
-    $all(".per2").forEach(function (el) { el.textContent = ngn ? "/ " + ((data && data.ngn_pass_days) || 30) + " days" : "/ month"; });
-    ["pro", "max"].forEach(function (p) {
-      var plan = data && data.plans[p];
-      if (!plan) return;
-      setAll('[data-usd="' + p + '"]', ngn ? (plan.ngn ? fmtNgn(plan.ngn) : "n/a") : String(plan.usd));
-      var btn = $('[data-subscribe="' + p + '"]');
-      if (!btn) return;
-      var ok = ngn ? !!plan.ngn : plan.available;
-      if (ok) { delete btn.dataset.unavailable; btn.disabled = false; btn.textContent = ngn ? "Pay for " + ((data && data.ngn_pass_days) || 30) + " days" : (btn.dataset.base || btn.textContent); }
-      else { btn.dataset.unavailable = "1"; btn.disabled = true; btn.textContent = ngn ? "Not available in Naira yet" : "Coming soon"; }
-      btn.dataset.label = btn.textContent;
-    });
-    if (data) renderPacks(data.topup_packs || {});
-    applySubLock();
-  }
-
   /* ---- live plan data. The text already in the page is the fallback. ---- */
   function loadPlans() {
     return fetch(API + "/billing/plans").then(function (r) {
@@ -296,8 +263,14 @@
       return r.json();
     }).then(function (data) {
       state.plans = data;
-      $all("[data-subscribe]").forEach(function (b) { if (!b.dataset.base) b.dataset.base = b.textContent; });
-      applyCurrency();
+      ["pro", "max"].forEach(function (p) {
+        var plan = data.plans[p];
+        if (!plan) return;
+        setAll('[data-usd="' + p + '"]', String(plan.usd));
+        var btn = $('[data-subscribe="' + p + '"]');
+        if (btn && !plan.available) { btn.dataset.unavailable = "1"; btn.disabled = true; btn.textContent = "Coming soon"; }
+      });
+      renderPacks(data.topup_packs || {});
       /* say why the buttons are off, instead of leaving a page that looks broken */
       var known = ["pro", "max"].filter(function (p) { return data.plans[p]; });
       var note = $("#planNote");
@@ -308,27 +281,22 @@
     }).catch(function () { /* keep the fallback text */ });
   }
 
-  var BOOST_NAMES = { mini: "Mini boost", starter: "Small boost", growth: "Medium boost", scale: "Large boost" };
+  var BOOST_NAMES = { starter: "Small boost", growth: "Medium boost", scale: "Large boost" };
   function renderPacks(packs) {
     var host = $("#packs");
     host.textContent = "";
     Object.keys(packs).forEach(function (key) {
       var p = packs[key];
-      if (state.currency !== "NGN" && !p.usd) return; /* Naira-only pack */
       var card = document.createElement("div");
       card.className = "pack";
       var title = document.createElement("b");
       title.textContent = BOOST_NAMES[key] || "Boost";
       var price = document.createElement("span");
-      var ngnMode = state.currency === "NGN";
-      price.textContent = ngnMode
-        ? (p.ngn ? "\u20A6" + fmtNgn(p.ngn) + " one time, never expires" : "Not available in Naira yet")
-        : "$" + p.usd + " one time, never expires";
+      price.textContent = "$" + p.usd + " one time, never expires";
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "btn btn-ghost";
       btn.textContent = "Add boost";
-      if (ngnMode && !p.ngn) btn.disabled = true;
       btn.addEventListener("click", function () { requireSession({ kind: "topup", pack: key }); });
       card.appendChild(title); card.appendChild(price); card.appendChild(btn);
       host.appendChild(card);
@@ -361,36 +329,9 @@
     }
     if (m.used_pct >= 100 && m.standard_open) {
       var note = document.createElement("div");
-      note.textContent = "DeepSeek is still available.";
+      note.textContent = "Standard AI is still available.";
       host.appendChild(note);
     }
-    host.hidden = false;
-  }
-
-  /* A paid account can't start a second plan. A running Naira pass can be extended in Naira. */
-  function applySubLock() {
-    if (!state.sub) return;
-    $all("[data-subscribe]").forEach(function (b) {
-      if (b.dataset.unavailable === "1") return;
-      var same = b.dataset.subscribe === state.sub.plan;
-      if (same && state.sub.ngnPass && state.currency === "NGN") {
-        b.disabled = false;
-        b.textContent = "Extend by " + ((state.plans && state.plans.ngn_pass_days) || 30) + " days";
-        return;
-      }
-      b.disabled = true;
-      b.textContent = same ? "Current plan" : "Plan changes coming soon";
-    });
-  }
-
-  /* Credits you can spend now, including any boost you bought. */
-  function showCredits(plan, m) {
-    if (m.credits === null || m.credits === undefined) return;
-    var host = $('[data-meter="' + plan + '"]');
-    if (!host) return;
-    var line = document.createElement("div");
-    line.textContent = "Credits available: " + Number(m.credits).toLocaleString();
-    host.appendChild(line);
     host.hidden = false;
   }
 
@@ -418,9 +359,14 @@
         }
       }
       fetch(API + "/billing/usage", { headers: Auth.authHeader() }).then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (m) { if (m) { showMeter(plan, m); showCredits(plan, m); } }).catch(function () {});
-      state.sub = st.subscribed ? { plan: plan, ngnPass: !!st.ngn_pass } : null;
-      applySubLock();
+        .then(function (m) { if (m) showMeter(plan, m); }).catch(function () {});
+      if (st.subscribed) {
+        $all("[data-subscribe]").forEach(function (b) {
+          if (b.dataset.unavailable === "1") return;
+          b.disabled = true;
+          b.textContent = b.dataset.subscribe === plan ? "Current plan" : "Plan changes coming soon";
+        });
+      }
     }).catch(function () {});
   }
 
@@ -450,8 +396,8 @@
   function checkout(action, email) {
     var isPlan = action.kind === "plan";
     var body = isPlan
-      ? { plan: action.plan, currency: state.currency, email: email, success_url: location.origin + "/studio.html?subscribed=1", cancel_url: location.href }
-      : { pack: action.pack, currency: state.currency, email: email || undefined, success_url: location.origin + "/studio.html?topup=1", cancel_url: location.href };
+      ? { plan: action.plan, email: email, success_url: location.origin + "/studio.html?subscribed=1", cancel_url: location.href }
+      : { pack: action.pack, email: email || undefined, success_url: location.origin + "/studio.html?topup=1", cancel_url: location.href };
     say("Opening checkout...", false);
     var headers = Object.assign({ "Content-Type": "application/json" }, Auth.authHeader());
     fetch(API + (isPlan ? "/billing/subscribe" : "/billing/topup"), { method: "POST", headers: headers, body: JSON.stringify(body) })
@@ -487,9 +433,6 @@
   }
 
   wire();
-  $all("[data-cur-btn]").forEach(function (b) {
-    b.addEventListener("click", function () { state.currency = b.dataset.curBtn; clearMsg(); applyCurrency(); });
-  });
   loadPlans();
   markCurrentPlan();
 })();

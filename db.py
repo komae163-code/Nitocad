@@ -173,26 +173,6 @@ def get_plan(wallet_address: str) -> str:
     return sub["tier"] if sub["tier"] in _PLAN_TIERS else "legacy"
 
 
-def has_paid_topup(wallet_address: str) -> bool:
-    """True once this wallet has bought any credit pack through Bachs, in USD or Naira."""
-    with get_conn() as conn:
-        row = conn.execute(
-            "SELECT 1 FROM bachs_checkouts WHERE wallet_address = ? AND kind = 'topup' AND status = 'paid' LIMIT 1",
-            (wallet_address.lower(),),
-        ).fetchone()
-    return row is not None
-
-
-def get_ai_plan(wallet_address: str) -> str:
-    """The plan used to decide which AI models and daily message limits a person gets.
-    Anyone who has bought a credit pack gets Pro AI access for good, even without a subscription.
-    Credits, the weekly allowance and billing still follow get_plan, which is unchanged."""
-    plan = get_plan(wallet_address)
-    if plan == "free" and has_paid_topup(wallet_address):
-        return "pro"
-    return plan
-
-
 def ensure_plan_credits(wallet_address: str, now: datetime | None = None) -> None:
     """Grant this wallet's current weekly allowance and today's fallback credits
     if they are not already there. Called before every spend and balance read, so
@@ -317,47 +297,6 @@ def set_bachs_checkout_status(checkout_id: str, status: str) -> None:
         conn.execute("UPDATE bachs_checkouts SET status = ? WHERE checkout_id = ?", (status, checkout_id))
 
 
-def claim_bachs_checkout(checkout_id: str) -> bool:
-    """Atomically move a checkout from open to paid. True for exactly one caller, so two
-    deliveries of the same payment cannot both grant access."""
-    with get_conn() as conn:
-        cur = conn.execute(
-            "UPDATE bachs_checkouts SET status = 'paid' WHERE checkout_id = ? AND status = 'open'", (checkout_id,)
-        )
-        return cur.rowcount == 1
-
-
-NGN_PASS_PREFIX = "ngnpass:"
-
-
-def is_ngn_pass(sub: dict[str, Any] | None) -> bool:
-    return bool(sub and str(sub.get("bachs_subscription_id") or "").startswith(NGN_PASS_PREFIX))
-
-
-def grant_ngn_pass(wallet_address: str, tier: str, checkout_id: str, days: int, email: str | None = None) -> str:
-    """Give or extend a prepaid Pro or Max pass. Paying again for the same plan while it is still
-    running adds days to the end date. The weekly allowance follows the existing clock, so nothing
-    is granted twice. Returns the new period end."""
-    now = datetime.now(timezone.utc)
-    sub = get_subscription(wallet_address)
-    start = now
-    if sub and sub.get("tier") == tier and is_subscription_entitled(wallet_address):
-        end = datetime.fromisoformat(sub["current_period_end"])
-        start = end if end.tzinfo else end.replace(tzinfo=timezone.utc)
-    new_end = start + timedelta(days=days)
-    upsert_bachs_subscription(
-        wallet_address,
-        bachs_customer_id="",
-        bachs_subscription_id=NGN_PASS_PREFIX + checkout_id,
-        status="active",
-        tier=tier,
-        current_period_end=new_end.isoformat(),
-        email=email,
-        event_at=now.isoformat(),
-    )
-    return new_end.isoformat()
-
-
 def get_subscription_by_bachs_subscription_id(bachs_subscription_id: str) -> dict[str, Any] | None:
     with get_conn() as conn:
         row = conn.execute(
@@ -424,8 +363,7 @@ def get_ai_usage_meter(wallet_address: str) -> dict[str, Any]:
         _ledger.balance(wallet)["total"] > 0
         or (plan in _PLAN_TIERS and _ledger.balance(wallet, pool="fallback")["total"] > 0)
     )
-    return {"plan": plan, "used_pct": used_pct, "resets_at": u["resets_at"], "standard_open": standard_open,
-            "credits": get_spendable_credits(wallet)}
+    return {"plan": plan, "used_pct": used_pct, "resets_at": u["resets_at"], "standard_open": standard_open}
 
 
 def grant_topup_credits(wallet_address: str, credits: int, payment_ref: str) -> bool:

@@ -2,7 +2,7 @@
    Pure functions only, no DOM and no network, so every line of it is tested with node.
    studio.js passes in what it knows (chats, AI tiers, name) and puts the returned HTML into the thread.
 
-   Home shows only what the app really has: the AI classes (DeepSeek, GPT, Claude) rather than provider names, the person's real
+   Home shows only what the app really has: the AI classes (Standard, Expert, ...) rather than provider names, the person's real
    recent designs, and the examples and tools that exist. It invents no credit balance: usage and plans live where they already do. */
 
 export const FIELDS = [
@@ -142,7 +142,7 @@ export function homeHtml(data) {
     `<div class="home-onb-foot"><button type="button" class="btn btn-primary btn-sm" data-onb-done>Done</button></div></section>`;
 
   const tiers = (data.tiers || []).length ?
-    `<div class="home-tiers" role="radiogroup" aria-label="AI for this design">${data.tiers.map((t) =>
+    `<div class="home-tiers" role="radiogroup" aria-label="AI for this design"><span class="home-tiers-lbl">AI</span>${data.tiers.map((t) =>
       `<button type="button" role="radio" aria-checked="${!!t.on}" class="chip${t.on ? " on" : ""}${t.usable ? "" : " off"}" data-home-tier="${attr(esc, t.id)}"${t.usable ? "" : ' aria-disabled="true"'}>${esc(t.label)}${t.meta ? `<small> ${esc(t.meta)}</small>` : ""}</button>`).join("")}</div>` : "";
 
   const hint = ob.level && LEVEL_HINT[ob.level] ? `<p class="home-hint">${esc(LEVEL_HINT[ob.level])}</p>` : "";

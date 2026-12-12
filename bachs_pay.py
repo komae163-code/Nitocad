@@ -80,67 +80,15 @@ def _post(path: str, payload: dict[str, Any], idempotency_key: str) -> dict[str,
     except httpx.HTTPError as exc:
         raise PaymentError(f"Could not reach Bachs: {exc}") from exc
     if resp.status_code >= 400:
-        reason = _error_reason(resp)
-        logger.error("bachs api error %s on %s: %s", resp.status_code, path, reason)
-        raise PaymentError(f"Bachs rejected the checkout request (HTTP {resp.status_code}{': ' + reason if reason else ''}).")
+        logger.error("bachs api error %s on %s: %s", resp.status_code, path, resp.text[:300])
+        raise PaymentError("Bachs rejected the checkout request.")
     return resp.json()
 
 
-def _error_reason(resp) -> str:
-    """Short, safe reason from a Bachs error reply: its error code and message only, never the whole body."""
-    try:
-        body = resp.json()
-    except ValueError:
-        return ""
-    if isinstance(body, dict) and isinstance(body.get("error"), dict):
-        body = body["error"]
-    if not isinstance(body, dict):
-        return ""
-    bits = []
-    for key in ("error_code", "code", "type"):
-        if isinstance(body.get(key), str) and body[key]:
-            bits.append(body[key])
-            break
-    for key in ("message", "detail", "error_description", "error"):
-        if isinstance(body.get(key), str) and body[key]:
-            bits.append(body[key])
-            break
-    return " - ".join(bits)[:160]
-
-
-def create_ngn_pass_checkout(wallet_address: str, plan: str, email: str,
-                             success_url: str, cancel_url: str) -> str:
-    """Hosted NGN checkout for a prepaid Pro or Max pass. Bachs refuses NGN subscriptions, so
-    this is a one-off payment worth NGN_PASS_DAYS of access. Nothing renews by itself."""
-    amount = settings.ngn_plan_prices.get(plan) if plan in ("pro", "max") else None
-    if not amount:
-        raise PaymentError(f"Naira payment isn't available for {plan!r} yet.")
-    if not email:
-        raise PaymentError("An email address is needed for the receipt.")
-    wallet = wallet_address.lower()
-    resp = _post(
-        "/v1/checkout-sessions",
-        {
-            "pricing": {"currency": "NGN", "amount": amount},
-            "customer": {"email": email},
-            "success_url": success_url,
-            "cancel_url": cancel_url,
-            "metadata": {"wallet_address": wallet, "plan": plan, "kind": "ngn_pass"},
-        },
-        idempotency_key=f"pass-{uuid.uuid4()}",
-    )
-    db.record_bachs_checkout(resp["checkout_id"], wallet, "pass", plan=plan, amount=amount, currency="NGN")
-    return resp["checkout_url"]
-
-
-
-
 def create_subscription_checkout(wallet_address: str, plan: str, email: str,
-                                 success_url: str, cancel_url: str, currency: str = "USD") -> str:
-    """Hosted checkout URL for a NEW Pro or Max subscription (USD) or a prepaid pass (NGN).
-    The email must be real: Bachs emails the receipts."""
-    if currency.upper() == "NGN":
-        return create_ngn_pass_checkout(wallet_address, plan, email, success_url, cancel_url)
+                                 success_url: str, cancel_url: str) -> str:
+    """Hosted checkout URL for a NEW Pro or Max subscription. The email must be
+    real: Bachs needs a customer for recurring billing and emails the receipts."""
     cfg = settings.subscription_tiers.get(plan)
     if plan not in ("pro", "max") or not cfg or not cfg.get("bachs_product_id"):
         raise PaymentError(f"Plan {plan!r} isn't available (missing BACHS_PRODUCT_ID_{plan.upper()}).")
@@ -161,21 +109,15 @@ def create_subscription_checkout(wallet_address: str, plan: str, email: str,
 
 
 def create_topup_checkout(wallet_address: str, pack: str, success_url: str, cancel_url: str,
-                          email: str | None = None, currency: str = "USD") -> str:
-    """Hosted checkout URL for a one-time credit pack, in USD or NGN."""
+                          email: str | None = None) -> str:
+    """Hosted checkout URL for a one-time credit pack."""
     packs = settings.topup_packs
     if pack not in packs:
         raise PaymentError(f"Unknown pack {pack!r}. Choose one of {sorted(packs)}.")
     spec = packs[pack]
-    currency = currency.upper()
-    if currency not in ("USD", "NGN"):
-        raise PaymentError(f"Currency {currency!r} isn't supported. Use USD or NGN.")
-    amount = spec["ngn"] if currency == "NGN" else spec["usd"]
-    if not amount:
-        raise PaymentError(f"The {pack} pack isn't available in {currency} yet.")
     wallet = wallet_address.lower()
     payload: dict[str, Any] = {
-        "pricing": {"currency": currency, "amount": amount},
+        "pricing": {"currency": "USD", "amount": spec["usd"]},
         "success_url": success_url,
         "cancel_url": cancel_url,
         "metadata": {"wallet_address": wallet, "pack": pack, "credits": spec["credits"]},
@@ -184,7 +126,7 @@ def create_topup_checkout(wallet_address: str, pack: str, success_url: str, canc
         payload["customer"] = {"email": email}
     resp = _post("/v1/checkout-sessions", payload, idempotency_key=f"topup-{uuid.uuid4()}")
     db.record_bachs_checkout(
-        resp["checkout_id"], wallet, "topup", credits=spec["credits"], amount=amount, currency=currency
+        resp["checkout_id"], wallet, "topup", credits=spec["credits"], amount=spec["usd"], currency="USD"
     )
     return resp["checkout_url"]
 
@@ -256,14 +198,9 @@ def handle_webhook(raw_body: bytes, headers: Mapping[str, str]) -> str:
         result = _on_invoice_paid(data)
     elif event_type == "collection.succeeded":
         result = _on_collection_succeeded(data)
-    elif event_type == "checkout.completed":
-        result = _on_checkout_completed(data)
     else:
         result = f"ignored:{event_type}"
-    if not result.startswith("ignored:"):
-        # An ignored event stays unmarked, so Bachs can resend it after a fix and it is acted on then.
-        db.mark_bachs_event_processed(event_id)
-    logger.info("bachs webhook %s handled: %s", event_type, result)
+    db.mark_bachs_event_processed(event_id)
     return result
 
 
@@ -366,10 +303,9 @@ def _on_invoice_paid(invoice: Mapping[str, Any]) -> str:
 
 def _on_collection_succeeded(data: Mapping[str, Any]) -> str:
     checkout = db.get_bachs_checkout(data.get("checkout_id") or "")
-    if checkout is None or checkout["kind"] not in ("topup", "pass"):
+    if checkout is None or checkout["kind"] != "topup":
         return "ignored:not_a_topup"
-    # OVERPAID still means the full price arrived. The amount check below stops short payments.
-    if data.get("status") not in (None, "SUCCEEDED", "OVERPAID"):
+    if data.get("status") not in (None, "SUCCEEDED"):
         return f"ignored:status:{data.get('status')}"
     try:
         paid = Decimal(str(data.get("amount")))
@@ -377,58 +313,10 @@ def _on_collection_succeeded(data: Mapping[str, Any]) -> str:
     except (InvalidOperation, TypeError) as exc:
         raise PaymentError("collection.succeeded has an unreadable amount.") from exc
     if data.get("currency") != checkout["currency"] or paid < expected:
-        logger.error("bachs payment amount mismatch for %s: paid %s %s, expected %s %s",
+        logger.error("bachs topup amount mismatch for %s: paid %s %s, expected %s %s",
                      checkout["checkout_id"], paid, data.get("currency"), expected, checkout["currency"])
         raise PaymentError("Payment does not match the checkout.")
-    if checkout["kind"] == "pass":
-        return _grant_pass(checkout, data)
     charge_id = data.get("charge_id") or checkout["checkout_id"]
-    if not db.claim_bachs_checkout(checkout["checkout_id"]):
-        return f"topup:{checkout['wallet_address']}:{checkout['credits']}:replay"
-    try:
-        granted = db.grant_topup_credits(checkout["wallet_address"], int(checkout["credits"]), f"bachs:{charge_id}")
-    except Exception:
-        db.set_bachs_checkout_status(checkout["checkout_id"], "open")  # let the retry try again
-        raise
+    granted = db.grant_topup_credits(checkout["wallet_address"], int(checkout["credits"]), f"bachs:{charge_id}")
+    db.set_bachs_checkout_status(checkout["checkout_id"], "paid")
     return f"topup:{checkout['wallet_address']}:{checkout['credits']}:{'granted' if granted else 'replay'}"
-
-
-def _on_checkout_completed(data: Mapping[str, Any]) -> str:
-    """Bachs sends checkout.completed when the customer finishes, and the payload says whether a payment
-    was collected. Acting on it means a top-up or pass is granted even when the endpoint is not subscribed
-    to collection.succeeded. The webhook is signed, and the amount and currency are still checked against
-    what this checkout was created for. A later collection.succeeded for the same checkout grants nothing
-    more, because the checkout is claimed once."""
-    checkout = db.get_bachs_checkout(data.get("checkout_id") or "")
-    if checkout is None or checkout["kind"] not in ("topup", "pass"):
-        return "ignored:checkout.completed"
-    if data.get("payment_status") != "paid":
-        return f"ignored:not_paid:{data.get('payment_status')}"
-    charge = data.get("charge") or {}
-    if charge.get("status") not in (None, "succeeded"):
-        return f"ignored:charge_status:{charge.get('status')}"
-    return _on_collection_succeeded({
-        "checkout_id": data.get("checkout_id"),
-        "charge_id": charge.get("id"),
-        "status": "SUCCEEDED",
-        "amount": data.get("amount") or charge.get("amount"),
-        "currency": data.get("currency") or charge.get("currency"),
-        "customer": data.get("customer") or data.get("customer_details") or {},
-    })
-
-
-def _grant_pass(checkout: Mapping[str, Any], data: Mapping[str, Any]) -> str:
-    """A verified NGN payment becomes NGN_PASS_DAYS of Pro or Max. The claim makes a replay a no-op."""
-    wallet, plan = checkout["wallet_address"], checkout["plan"]
-    if plan not in ("pro", "max"):
-        raise PaymentError("Pass checkout has no valid plan.")
-    if not db.claim_bachs_checkout(checkout["checkout_id"]):
-        return f"pass:{wallet}:{plan}:replay"
-    try:
-        end = db.grant_ngn_pass(wallet, plan, checkout["checkout_id"], settings.NGN_PASS_DAYS,
-                                email=(data.get("customer") or {}).get("email"))
-    except Exception:
-        db.set_bachs_checkout_status(checkout["checkout_id"], "open")  # let the retry try again
-        raise
-    logger.info("bachs ngn pass granted", extra={"wallet_address": wallet, "tier": plan})
-    return f"pass:{wallet}:{plan}:granted:{end}"
