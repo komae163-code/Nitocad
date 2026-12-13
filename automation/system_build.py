@@ -381,7 +381,9 @@ def joints_problem(joints: Any, part_names: set[str] | None = None) -> str | Non
         if j["parent"] == j["child"]:
             return f"joint {nm}: parent and child must differ."
         if j["child"] in children:
-            return f"joint {nm}: part {j['child']!r} already has a parent joint."
+            return (f"joint {nm}: part {j['child']!r} already has a parent joint ({children[j['child']]!r}). A part can be the child of only one joint. "
+                    f"If {j['child']!r} stands for several bodies (four wheels, two doors), build each body as its own part with its own name and its own envelope, "
+                    f"and give each one its own joint.")
         children[j["child"]] = j["parent"]
         if j["type"] != "fixed":
             if (j.get("origin") == "auto") != (j.get("axis") == "auto"):
