@@ -416,3 +416,22 @@ def test_without_refinement_that_same_collision_would_have_been_missed(world, mo
     monkeypatch.setattr(SB, "MAX_REFINE_DEPTH", 0)                            # sampling only, as before
     r = SB.make_system_motion(world.gen)(ctx({"parts": wheel_rig(world, body_z=640, lug=True), "joints": [{**JOINT, "range": [-20, 20], "steps": 2}]})).outputs["result"]
     assert r["joints"][0]["collision_free"] is True and r["joints"][0]["unproven_intervals"] == 1       # looked clear, but it was honest that it was not proven
+
+
+def test_one_part_cannot_be_the_child_of_four_wheel_joints_and_the_retry_is_told_how_to_fix_it(reg):
+    p = system_plan()
+    tasks = p["definition"]["tasks"]
+    parts = tasks[2]["params"]["parts"]
+    wheel = lambda n: {"name": n, "type": "revolute", "parent": "body", "child": "wheels", "origin": [0, 0, 300], "axis": [0, 1, 0], "range": [0, 360]}
+    tasks.insert(3, {"id": "moves", "type": "SYSTEM_MOTION", "title": "Joints", "depends_on": ["body", "wheels"],
+                     "params": {"parts": parts, "joints": [wheel("front_left_wheel"), wheel("front_right_wheel")]}})
+
+    class L:
+        def __init__(self): self.calls = []
+        def __call__(self, s, u): self.calls.append((s, u)); return json.dumps(p)
+    llm = L()
+    with pytest.raises(PlanError) as e:
+        plan_workflow("build a car", llm, reg)
+    assert any("already has a parent joint" in m and "its own part" in m for m in e.value.messages)
+    assert len(llm.calls) == 3 and "its own part" in llm.calls[1][1]
+    assert "One body, one joint" in llm.calls[0][0]
