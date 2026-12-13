@@ -125,7 +125,7 @@ def system_prompt(registry: Registry) -> str:
         "AI writes the CAD code, so any description works. Give a description with sizes in mm, for example \"steel box 900 x 600 x 300 mm, 3 mm walls\". "
         "CAD_GENERATE is the catalogue alone and CODEGEN_BUILD is the code route alone: prefer PART_BUILD unless the person asks for one of them.\n"
         "- A whole system (a car, a bike, a train, a railway, an aircraft) is never one build. Plan its main subsystems (for a car: chassis and frame, body panels, "
-        "wheels and axles, powertrain, interior), one PART_BUILD each (every one gets a params.frame, so each goes to the code route), running in parallel. Give every one of them its own non-overlapping envelope "
+        "wheels, powertrain, interior; each wheel is its own part), one PART_BUILD each (every one gets a params.frame, so each goes to the code route), running in parallel. Give every one of them its own non-overlapping envelope "
         "in params.frame as {x: [min, max], y: [min, max], z: [min, max]} in mm, all in ONE shared coordinate frame, so the parts line up. "
         "Put the interfaces between neighbours in params.notes. Then add one SYSTEM_MEASURE that depends on all of them, with params.parts = "
         "[{name, step_file: \"${tasks.<id>.outputs.result.step_file}\"}, ...], and ASSERT its numbers, for example overall_size_mm.x or interference_count.\n"
@@ -135,6 +135,10 @@ def system_prompt(registry: Registry) -> str:
         "vertical axis (range about [-15, 15]), suspension is prismatic along its travel (mm). Use type fixed for parts bolted together. For a shaft and its bore (a wheel on an axle, a pin in a hinge, a piston in a cylinder) write origin and axis as the string \"auto\" for both: "
         "the geometry then supplies the real axis. Otherwise every joint's origin and axis must agree with the envelopes and notes you gave the builds. "
         "ASSERT all_proven_collision_free (true), axis_misses and min_clearance_mm.\n"
+        "- One body, one joint. Every part may be the child of exactly ONE joint, so a part that moves independently is its own PART_BUILD with its own name and envelope. "
+        "Never build 'wheels' as one part and then write four joints with child 'wheels'. Build one part per wheel (front_left_wheel, front_right_wheel, rear_left_wheel, rear_right_wheel), "
+        "each in its own envelope on its own side of the chassis, and give each its own joint whose child is that wheel. The same goes for doors, pedals, propellers and any other repeated moving body. "
+        "Four wheels, a chassis, a body, a powertrain and an interior is about nine builds, which fits the plan size limit.\n"
         "- A railway line, tram or metro: describe the line once as data (alignment: straights and circular curves with length_m, radius_m, turn left or right, cant_mm, gradient_permille; "
         "furniture: platforms with from_m, to_m, face_offset_mm and height_mm, signals and masts with s_m and offset_mm) and use it in three places, all free. TRACK_BUILD builds the track, "
         "platforms and masts from it with no AI (at most 300 m at a time, so give from_m and to_m for a long line). TRACK_CLEARANCE runs a plain box of the vehicle along it and measures the gap to "
@@ -310,7 +314,7 @@ def _check_and_fix(raw: Any, registry: Registry) -> tuple[dict[str, Any] | None,
     }, []
 
 
-def plan_workflow(goal: Any, llm: LLM, registry: Registry, *, attempts: int = 2) -> dict[str, Any]:
+def plan_workflow(goal: Any, llm: LLM, registry: Registry, *, attempts: int = 3) -> dict[str, Any]:
     if not isinstance(goal, str) or not MIN_GOAL <= len(goal.strip()) <= MAX_GOAL:
         raise PlanError(f"Describe what you want in {MIN_GOAL} to {MAX_GOAL} characters.")
     system = system_prompt(registry)
@@ -321,7 +325,7 @@ def plan_workflow(goal: Any, llm: LLM, registry: Registry, *, attempts: int = 2)
         prompt = user
         if problems:
             prompt += ("\n\nYour previous reply was rejected by validation. Fix exactly these problems and return the complete JSON again:\n- "
-                       + "\n- ".join(problems) + "\n\nPrevious reply:\n" + last_raw[:3000])
+                       + "\n- ".join(problems) + "\n\nPrevious reply:\n" + last_raw[:12000])
         try:
             last_raw = llm(system, prompt)
         except Exception as exc:  # noqa: BLE001
