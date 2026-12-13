@@ -5,14 +5,15 @@ The AI never draws anything. It reads the chat and writes the part spec (convers
 and the CadQuery templates build the solid. So a stronger model only plans better, and
 swapping one in cannot change what the CAD engine does.
 
+  The picker lists, in this order: No AI, DeepSeek, Qwen, Kimi, GPT, Claude.
   Engine    No AI                          (built-in rules, straight to the CAD engine)
   Basic     DeepSeek                       (the original planner)
-  Plus      GPT or Qwen                    (the person picks one)
+  Plus      Qwen, Kimi or GPT              (the person picks one)
   Advanced  Claude
 
 Each tier has a daily allowance of AI messages and a Generate price in credits (see
-config.py). A model only shows up as available when its key and model name are set, so a
-tier can be switched on later by adding environment variables, with no code change.
+config.py). A model is only listed when its key and model name are set, so one can be switched on later
+by adding environment variables, with no code change.
 """
 from __future__ import annotations
 
@@ -78,7 +79,7 @@ def provider_cost_usd(records: list[dict]) -> float | None:
 class ModelSpec:
     id: str          # what the front end sends, for example "plus:gpt"
     tier: str        # basic | plus | advanced
-    provider: str    # rules | deepseek | openai | qwen | anthropic
+    provider: str    # rules | deepseek | openai | qwen | kimi | anthropic
     label: str       # what the person sees, for example "GPT"
     available: bool  # key and model name are configured
 
@@ -122,27 +123,52 @@ def generate_credits(settings: Any, tier: str | None) -> int:
 
 
 def catalogue(settings: Any) -> list[ModelSpec]:
+    """Every model the app knows, in picker order: No AI, DeepSeek, Qwen, Kimi, GPT, Claude."""
     return [
         ModelSpec("engine:rules", "engine", "rules", "No AI (engine only)", True),
-        ModelSpec("basic:deepseek", "basic", "deepseek", "DeepSeek", True),
-        ModelSpec("plus:gpt", "plus", "openai", "GPT",
-                  bool(settings.OPENAI_API_KEY and settings.OPENAI_MODEL)),
+        ModelSpec("basic:deepseek", "basic", "deepseek", "DeepSeek", bool(getattr(settings, "DEEPSEEK_API_KEY", None))),
         ModelSpec("plus:qwen", "plus", "qwen", "Qwen",
                   bool(settings.QWEN_API_KEY and settings.QWEN_MODEL)),
+        ModelSpec("plus:kimi", "plus", "kimi", "Kimi",
+                  bool(getattr(settings, "KIMI_API_KEY", None) and getattr(settings, "KIMI_MODEL", None))),
+        ModelSpec("plus:gpt", "plus", "openai", "GPT",
+                  bool(settings.OPENAI_API_KEY and settings.OPENAI_MODEL)),
         ModelSpec("advanced:claude", "advanced", "anthropic", "Claude",
                   bool(settings.ANTHROPIC_API_KEY and settings.ANTHROPIC_MODEL)),
     ]
 
 
+PICKER_LABELS = {"engine:rules": "No AI"}
+
+
+def picker_models(settings: Any, plan: str) -> list[dict]:
+    """The picker, flat and in order: only models that are live on this server. A model the plan does not include is
+    still listed, marked locked, so the person can see what an upgrade adds."""
+    out = []
+    for m in catalogue(settings):
+        if not m.available:
+            continue
+        out.append({"id": m.id, "label": PICKER_LABELS.get(m.id, m.label), "tier": m.tier, "available": True,
+                    "class": model_class(m), "class_label": CLASS_LABELS[model_class(m)],
+                    "locked": not allowed_for_plan(plan, m), "requires_plan": required_plan(m)})
+    return out
+
+
+def default_model_id(settings: Any) -> str:
+    """DeepSeek when it is live, otherwise No AI, so the default is always something the picker lists."""
+    ds = next((m for m in catalogue(settings) if m.id == DEFAULT_MODEL_ID), None)
+    return DEFAULT_MODEL_ID if ds is not None and ds.available else "engine:rules"
+
+
 PLAN_PROVIDERS = {
-    "free": {"rules", "deepseek", "qwen"},
-    "pro": {"rules", "deepseek", "qwen", "openai"},
-    "max": {"rules", "deepseek", "qwen", "openai", "anthropic"},
+    "free": {"rules", "deepseek", "qwen", "kimi"},
+    "pro": {"rules", "deepseek", "qwen", "kimi", "openai"},
+    "max": {"rules", "deepseek", "qwen", "kimi", "openai", "anthropic"},
 }
 
 
 def allowed_for_plan(plan: str, spec: ModelSpec) -> bool:
-    """Which models a plan can pick. Free gets DeepSeek and Qwen, Pro adds GPT,
+    """Which models a plan can pick. Free gets DeepSeek, Qwen and Kimi, Pro adds GPT,
     Max adds Claude. Legacy subscribers keep access to everything, as before."""
     if plan == "legacy":
         return True
@@ -157,7 +183,7 @@ def required_plan(spec: ModelSpec) -> str:
 
 
 def find(settings: Any, model_id: str | None) -> ModelSpec | None:
-    wanted = model_id or DEFAULT_MODEL_ID
+    wanted = model_id or default_model_id(settings)
     return next((m for m in catalogue(settings) if m.id == wanted), None)
 
 
@@ -168,6 +194,7 @@ def model_name(spec: ModelSpec, settings: Any) -> str | None:
         "deepseek": settings.CHAT_PLANNER_MODEL or settings.DEEPSEEK_DEFAULT_MODEL,
         "openai": settings.OPENAI_MODEL,
         "qwen": settings.QWEN_MODEL,
+        "kimi": getattr(settings, "KIMI_MODEL", None),
         "anthropic": settings.ANTHROPIC_MODEL,
     }.get(spec.provider)
 
@@ -193,6 +220,10 @@ def make_llm(spec: ModelSpec, settings: Any) -> LLM | None:
     if spec.provider == "qwen":
         return _openai_compatible(settings.QWEN_API_KEY, settings.QWEN_BASE_URL,
                                   settings.QWEN_MODEL, timeout, temperature=0.1)
+    if spec.provider == "kimi":
+        # Moonshot's endpoint speaks the OpenAI chat API. No temperature: some Kimi models only accept their own default.
+        return _openai_compatible(settings.KIMI_API_KEY, settings.KIMI_BASE_URL,
+                                  settings.KIMI_MODEL, timeout, temperature=None)
     if spec.provider == "anthropic":
         return _anthropic(settings.ANTHROPIC_API_KEY, settings.ANTHROPIC_MODEL, timeout)
     raise ValueError(f"unknown provider {spec.provider!r}")
