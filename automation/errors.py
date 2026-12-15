@@ -19,3 +19,12 @@ class LimitError(AutomationError):
 
 class NotFound(AutomationError):
     """No such execution or task (or it belongs to someone else: the two are indistinguishable on purpose)."""
+
+
+def next_step(reason: str) -> str:
+    """One sentence on how to fix a failed build, from failure_help (root). Empty if that module is not importable."""
+    try:
+        import failure_help
+        return failure_help.next_step(reason)
+    except Exception:  # noqa: BLE001 - help text must never hide the real error
+        return ""

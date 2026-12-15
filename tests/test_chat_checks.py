@@ -276,7 +276,8 @@ def test_failed_template_build_is_reported_not_charged():
     d.generate = lambda *a: {"success": False, "error": "The part could not be built."}
     out = svc.start_template_part(d, U, cid, "gear-20")
     assert out["part"] is None and "not charged" in out["assistant_message"]["content"].lower()
-    assert out["assistant_message"]["meta"] == {"error": True}
+    meta = out["assistant_message"]["meta"]
+    assert meta["error"] is True and meta["choices"]        # it explains the failure and offers next steps
 
 
 def test_template_starts_a_new_version_after_existing_work():

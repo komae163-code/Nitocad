@@ -25,6 +25,13 @@ from typing import Any
 from .registry import Registry, TaskContext, TaskFailure, TaskResult
 
 log = logging.getLogger("nitocad.automation")
+
+
+def _with_step(reason: str) -> str:
+    """The technical reason followed by one sentence on how to fix it (failure_help.py)."""
+    from .errors import next_step
+    step = next_step(reason)
+    return f"{reason.rstrip()} {step}" if step else reason
 NUMERIC_OPS = {"lt", "le", "gt", "ge"}
 OPS = NUMERIC_OPS | {"eq", "ne", "in", "not_in", "approx"}
 _MISSING = object()
@@ -423,7 +430,7 @@ def make_cad_generate(generator: Any):
                         db.transition_job_state(job_id, "refunded")
             except Exception:  # noqa: BLE001 - never mask the real error with a refund problem
                 log.exception("automation: refund failed")
-            raise TaskFailure("GENERATION_FAILED", (res.get("error") or "Generation failed") + " You were not charged.")
+            raise TaskFailure("GENERATION_FAILED", _with_step(res.get("error") or "Generation failed") + " You were not charged.")
         return TaskResult(outputs={"result": _slim(res)})
     return cad_generate
 

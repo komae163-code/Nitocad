@@ -30,6 +30,13 @@ from .registry import TaskContext, TaskFailure, TaskResult
 
 log = logging.getLogger("nitocad.automation")
 
+
+def _with_step(reason: str) -> str:
+    """The technical reason followed by one sentence on how to fix it (failure_help.py)."""
+    from .errors import next_step
+    step = next_step(reason)
+    return f"{reason.rstrip()} {step}" if step else reason
+
 MAX_DESCRIPTION = 2000
 MIN_DESCRIPTION = 12
 MAX_NOTES = 600
@@ -204,7 +211,7 @@ def make_codegen_build(generator: Any, *, llm_for: Callable[[str], Callable] | N
             if not out.get("ok"):
                 if out.get("infra"):
                     raise TaskFailure("MODEL_UNAVAILABLE", f"The AI could not be reached: {failure.get('reason', 'no reason was recorded')}. You were not charged.", retryable=False)
-                raise TaskFailure("BUILD_FAILED", ("; ".join(out.get("errors") or ["The code did not build."]))[:600] + " You were not charged.")
+                raise TaskFailure("BUILD_FAILED", _with_step(("; ".join(out.get("errors") or ["The code did not build."]))[:600]) + " You were not charged.")
             ctx.check_cancelled()
             res = out["result"]
             stats = res.get("stats") or {}
@@ -217,7 +224,7 @@ def make_codegen_build(generator: Any, *, llm_for: Callable[[str], Callable] | N
                     (folder / fname).write_bytes(data)
                     files[fmt] = fname
             if not files:
-                raise TaskFailure("BUILD_FAILED", "The build produced no files. You were not charged.")
+                raise TaskFailure("BUILD_FAILED", _with_step("The build produced no files.") + " You were not charged.")
             try:
                 db.transition_job_state(job_id, "built")
             except Exception:  # noqa: BLE001  the files are already owned through the job row; the state label is a nicety

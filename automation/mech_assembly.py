@@ -22,6 +22,13 @@ from .registry import TaskContext, TaskFailure, TaskResult
 
 log = logging.getLogger("nitocad.automation")
 
+
+def _with_step(reason: str) -> str:
+    """The technical reason followed by one sentence on how to fix it (failure_help.py)."""
+    from .errors import next_step
+    step = next_step(reason)
+    return f"{reason.rstrip()} {step}" if step else reason
+
 MIN_DESCRIPTION = 12
 MAX_DESCRIPTION = 2000
 BUILD_FORMATS = ("step", "stl", "dxf", "pdf")
@@ -298,7 +305,7 @@ def make_assembly_build(generator: Any):
             raise
         if not res.get("success"):
             refund(res.get("job_id"))
-            raise TaskFailure("BUILD_FAILED", (res.get("error") or "The assembly did not build.") + " You were not charged.")
+            raise TaskFailure("BUILD_FAILED", _with_step(res.get("error") or "The assembly did not build.") + " You were not charged.")
         slim = _slim(res)
         slim["summary"] = summarize_checks(res.get("assembly_checks"), layout)
         # Bare file names, because the packager is asked for names, not paths.

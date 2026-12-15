@@ -356,13 +356,11 @@ def run_turn(deps: Deps, user_id: str, chat_id: str, text: str, *, resume: bool 
         try:
             result = deps.generate(description, plan.spec, user_id, plan.source)
         except Exception as exc:  # noqa: BLE001 - a failed preview must never break the chat
-            return finish("That preview failed. You were not charged. " + (str(exc)[:200] or "Try rewording the change."),
-                          meta={"error": True})
+            return _explained_failure(finish, str(exc)[:200] or "The preview failed.", _retry_request(history, text))
 
         if not result.get("success"):
             reason = (result.get("error") or "The preview did not complete.").strip()
-            return finish(f"{reason} You were not charged." if "not charged" not in reason.lower() else reason,
-                          meta={"error": True})
+            return _explained_failure(finish, reason, _retry_request(history, text))
 
         inspected = ""
         if JP.active() and plan.intent in ("build", "edit") and plan.source is not None:
@@ -463,6 +461,32 @@ def _codegen_material_turn(user_id: str, chat_id: str, text: str, current: dict,
     return finish(answer, part=part, requirements=results)
 
 
+def _retry_request(history: list[dict] | None, text: str) -> str:
+    """What to repeat when the person taps Try again or Simpler version after a failed build. Their last message may only be an answer
+    to the questions card (\"RC model, about 600 mm\"), so walk back to the message that asked for the thing, and keep the answers after it."""
+    try:
+        import re
+        make = re.compile(r"\b(creat\w*|make|build|design|draw|model|generate|want|need|start|construct|assemble)\b", re.I)
+        mine = [str(m.get("content") or m.get("text") or "") for m in (history or []) if isinstance(m, dict) and m.get("role") == "user"]
+        mine.append(text or "")
+        picked: list[str] = []
+        for t in reversed(mine[-4:]):
+            picked.append(t.strip())
+            if make.search(t) and not t.lstrip().lower().startswith(("how ", "what ", "should ")):
+                break
+        return " ".join(reversed(picked))
+    except Exception:  # noqa: BLE001 - a retry hint must never break the chat
+        return text or ""
+
+
+def _explained_failure(finish: Callable[..., dict], reason: str, request: str, **extra: Any) -> dict[str, Any]:
+    """A build that did not finish: say what went wrong, that nothing was charged, how to fix it, and offer tappable next steps
+    (failure_help.py). The website and the Android app both draw meta.choices."""
+    import failure_help
+    message, meta = failure_help.meta_for(reason, request)
+    return finish(message, meta=meta, **extra)
+
+
 def _codegen_turn(deps: Deps, user_id: str, chat_id: str, text: str, mode: str, current: dict | None,
                   finish: Callable[..., dict], evaluate: Callable[[dict], list], *, count_ai: bool,
                   prompt: str | None = None) -> dict[str, Any]:
@@ -487,12 +511,13 @@ def _codegen_turn(deps: Deps, user_id: str, chat_id: str, text: str, mode: str, 
             out = deps.codegen_start(user_id, prompt or text)
     except Exception:  # noqa: BLE001 - the chat must survive a code builder problem
         log.exception("code builder failed in chat")
-        return finish("The code builder hit a problem, so nothing was added to this chat. You are only charged when a part is saved. Try again in a moment.",
-                      meta={"error": True})
+        return _explained_failure(finish, "The build service hit a problem and nothing was added to this chat.", text)
     if not out.get("ok"):
         needs = bool(out.get("needs_credits"))
-        message = (out.get("message") or "The code builder could not make that. You were not charged.").strip()
-        return finish(message, meta={"needs_credits": True} if needs else {"error": True}, needs_credits=needs)
+        message = (out.get("message") or "The code builder could not make that.").strip()
+        if needs:
+            return finish(message, meta={"needs_credits": True}, needs_credits=True)
+        return _explained_failure(finish, message, text, needs_credits=False)
     material = (current["spec"].get("material") if current and mode == "revise" else None)
     spec = codegen_chat.make_spec(out["id"], out.get("values"), material)
     facts = codegen_chat.facts_from_stats(out.get("stats"), material)
@@ -710,10 +735,10 @@ def start_template_part(deps: Deps, user_id: str, chat_id: str, template_id: str
         try:
             result = deps.generate(text, spec, user_id, "rules")
         except Exception as exc:  # noqa: BLE001 - a failed preview must never break the chat
-            return finish("That template did not build. You were not charged. " + (str(exc)[:200] or "Try again."), meta={"error": True})
+            return _explained_failure(finish, str(exc)[:200] or "That template did not build.", "")
         if not result.get("success"):
             reason = (result.get("error") or "The template did not build.").strip()
-            return finish(f"{reason} You were not charged." if "not charged" not in reason.lower() else reason, meta={"error": True})
+            return _explained_failure(finish, reason, "")
         built = _spec_from_result(result, spec)
         part = chat_store.add_part(user_id, chat_id, job_id=result.get("job_id"), title=part_title(built),
                                    part_type=built["part_type"], spec=built, notes=_notes(result),

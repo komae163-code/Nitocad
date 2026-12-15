@@ -1973,7 +1973,12 @@ async def generate_cad(
         # Nothing was delivered, so nothing is charged.
         try:
             db.refund_generation(wallet["wallet_address"], charged_pool)
-            result["error"] = (result.get("error") or "Generation failed") + " You were not charged."
+            try:
+                from failure_help import next_step
+                _step = next_step(result.get("error") or "Generation failed")
+            except Exception:  # noqa: BLE001 - help text must never hide the real error
+                _step = ""
+            result["error"] = (result.get("error") or "Generation failed") + (" " + _step if _step else "") + " You were not charged."
             job_id = result.get("job_id")
             if job_id:
                 try:
