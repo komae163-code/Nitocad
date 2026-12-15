@@ -100,9 +100,24 @@
     return out;
   }
 
+  /* Plain "name: value" lines (or "name = value"), one per line. Numbers, true, false and null are read as such, anything else stays text.
+     Lines that are not in that form are ignored, so a sentence typed here by mistake does no harm. */
+  function parseKeyValueLines(t) {
+    var out = {};
+    t.split(/\r?\n/).forEach(function (line) {
+      var m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*[:=]\s*(.*?)\s*$/.exec(line);
+      if (!m) return;
+      var raw = m[2].replace(/^["']|["']$/g, ""), low = raw.toLowerCase();
+      out[m[1]] = raw === "" || low === "null" ? null : low === "true" ? true : low === "false" ? false : (/^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : raw);
+    });
+    return out;
+  }
+
+  /* Inputs and changed inputs. JSON still works when the text starts with { or [. Anything else is read as plain "name: value" lines. */
   function parseJsonObject(text, what) {
     var t = String(text || "").trim();
     if (!t) return {};
+    if (t[0] !== "{" && t[0] !== "[") return parseKeyValueLines(t);
     var v;
     try { v = JSON.parse(t); } catch (e) { throw new FormError(what + " is not valid JSON: " + String(e.message).slice(0, 120)); }
     if (!v || typeof v !== "object" || Array.isArray(v)) throw new FormError(what + " must be a JSON object, like { \"spec\": { } }.");

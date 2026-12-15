@@ -56,6 +56,51 @@ TEMPLATES: dict[str, dict[str, Any]] = {
             {"id": "review", "type": "APPROVAL_GATE", "title": "Engineer review", "depends_on": ["files", "verify"]},
         ],
     },
+    # One sentence in, a checked mechanical assembly out: an AI plans the parts, arithmetic gates the plan, the assembly is built and
+    # MEASURED, the files are checked, a delivery package is bundled, and a person approves. Only description is required.
+    # Nothing here sets a limit of its own: every test is "zero interferences", "everything checked", "no floating parts", "has a BOM".
+    "mechanical_assembly_v1": {
+        "id": "mechanical_assembly", "version": 1, "name": "Mechanical assembly from a description",
+        "requirements": [
+            {"id": "R-PLAN", "text": "The parts plan is complete and passed the overlap and placement gate"},
+            {"id": "R-NO-INTERFERENCE", "text": "No two parts overlap in the built solids"},
+            {"id": "R-FULLY-CHECKED", "text": "Every pair of parts could be checked for overlap"},
+            {"id": "R-CONNECTED", "text": "No part floats free of the rest of the assembly"},
+            {"id": "R-BOM", "text": "A bill of materials was produced"},
+            {"id": "R-STEP", "text": "A complete STEP model was produced"},
+            {"id": "R-DWG-PDF", "text": "A complete PDF drawing was produced"},
+            {"id": "R-DWG-DXF", "text": "A complete DXF drawing was produced"},
+            {"id": "R-PACKAGE", "text": "The delivery package is complete"},
+        ],
+        "tasks": [
+            {"id": "plan", "type": "ASSEMBLY_PLAN", "title": "Plan the parts", "timeout_seconds": 300,
+             "params": {"description": "${inputs.description}", "requirement": "R-PLAN"}},
+            {"id": "gate", "type": "ASSEMBLY_GATE", "title": "Check the plan before anything is built", "depends_on": ["plan"],
+             "params": {"spec": "${tasks.plan.outputs.result.spec}"}},
+            {"id": "build", "type": "ASSEMBLY_BUILD", "title": "Build and measure the assembly", "depends_on": ["plan", "gate"], "timeout_seconds": 900,
+             "params": {"spec": "${tasks.plan.outputs.result.spec}", "name": "${tasks.plan.outputs.result.name}", "formats": ["step", "stl", "pdf", "dxf"]}},
+            {"id": "files", "type": "FILE_CHECK", "title": "Check the model and drawing files", "depends_on": ["build"],
+             "params": {"files": [{"requirement": "R-STEP", "kind": "step", "path": "${tasks.build.outputs.result.step_file}"},
+                                  {"requirement": "R-DWG-PDF", "kind": "pdf", "path": "${tasks.build.outputs.result.pdf_file}"},
+                                  {"requirement": "R-DWG-DXF", "kind": "dxf", "path": "${tasks.build.outputs.result.dxf_file}"}]}},
+            {"id": "verify", "type": "ASSERT", "title": "Test the measured assembly", "depends_on": ["build"],
+             "params": {"source": "${tasks.build.outputs.result.summary}",
+                        "checks": [{"requirement": "R-NO-INTERFERENCE", "path": "interference_count", "op": "eq", "value": 0},
+                                   {"requirement": "R-FULLY-CHECKED", "path": "unchecked_pairs", "op": "eq", "value": 0},
+                                   {"requirement": "R-CONNECTED", "path": "disconnected_groups", "op": "eq", "value": 0},
+                                   {"requirement": "R-BOM", "path": "bom_lines", "op": "ge", "value": 1}]}},
+            {"id": "package", "type": "ASSEMBLY_PACKAGE", "title": "Bundle the delivery package", "depends_on": ["plan", "build"],
+             "params": {"name": "${tasks.plan.outputs.result.name}", "parts": "${tasks.plan.outputs.result.parts}", "params": "${tasks.plan.outputs.result.spec.parameters}",
+                        "artifacts": ["${tasks.build.outputs.result.file_names.step}", "${tasks.build.outputs.result.file_names.stl}",
+                                      "${tasks.build.outputs.result.file_names.pdf}", "${tasks.build.outputs.result.file_names.dxf}"],
+                        "requested": ["${tasks.build.outputs.result.file_names.step}", "${tasks.build.outputs.result.file_names.pdf}", "${tasks.build.outputs.result.file_names.dxf}"]}},
+            {"id": "package_check", "type": "ASSERT", "title": "Check the package is complete", "depends_on": ["package"],
+             "params": {"source": "${tasks.package.outputs.package}",
+                        "checks": [{"requirement": "R-PACKAGE", "path": "counts.fail", "op": "eq", "value": 0},
+                                   {"requirement": "R-PACKAGE", "path": "missing", "op": "eq", "value": []}]}},
+            {"id": "review", "type": "APPROVAL_GATE", "title": "Engineer review", "depends_on": ["files", "verify", "package_check"]},
+        ],
+    },
 }
 
 

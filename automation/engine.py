@@ -141,7 +141,7 @@ class Engine:
 
     # ------------------------------------------------------------------ API used by the routes
     def submit(self, owner: str, definition: Any, *, inputs: dict | None = None, revision: str = "r1",
-               requirements: list[dict[str, str]] | None = None, auto_correct: int | None = None, origin: str | None = None) -> str:
+               requirements: list[dict[str, str]] | None = None, auto_correct: int | None = None, origin: str | None = None, model: str | None = None) -> str:
         wf: WorkflowDef = parse_definition(definition, self.registry)
         inputs = inputs or {}
         if not isinstance(inputs, dict) or not _size_ok(inputs, MAX_INPUT_BYTES):
@@ -164,7 +164,7 @@ class Engine:
             if not wf.levers:
                 raise DefinitionError("autoCorrect needs levers: say which inputs a fix may change, how far, and which requirement they help.")
             policy = {"auto_left": auto_correct}
-        eid = self.store.create_execution(owner, wf, inputs, revision, list(merged.values()), policy=policy, origin=origin)
+        eid = self.store.create_execution(owner, wf, inputs, revision, list(merged.values()), policy=policy, origin=origin, model=model)
         self.store.tick()
         self._wake.set()
         return eid
@@ -196,7 +196,7 @@ class Engine:
         by_id = {t["id"]: t for t in src["tasks"]}
         reused = {tid: {"outputs": by_id[tid]["outputs"] or {}, "evidence": by_task.get(tid, []), "from": eid} for tid in plan["reuse"]}
         new_id = self.store.create_execution(owner, wf, plan["inputs"], revision, list(merged.values()), parent_id=eid,
-                                             changed=sorted(plan["changed"]), reused=reused, policy=policy, origin=origin)
+                                             changed=sorted(plan["changed"]), reused=reused, policy=policy, origin=origin, model=src.get("model"))
         self.store.tick()
         self._wake.set()
         return new_id
@@ -366,7 +366,7 @@ class Engine:
                                            f"No executor is installed for {c['type']}.", retryable=False)
             ctx = TaskContext(execution_id=eid, task_id=tid, owner=c["owner"], task_type=c["type"], params=params, inputs=c["inputs"],
                               upstream=upstream, project_revision=c["revision"], attempt=c["attempt"],
-                              is_cancelled=lambda: self.store.is_cancelled(eid))
+                              is_cancelled=lambda: self.store.is_cancelled(eid), model=c.get("model"))
             try:
                 res = fn(ctx)
             except TaskFailure as f:

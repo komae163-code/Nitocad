@@ -49,10 +49,10 @@ RUN printf '#!/bin/sh\nLD_LIBRARY_PATH=/opt/ccx/lib${LD_LIBRARY_PATH:+:$LD_LIBRA
     && ! (LD_LIBRARY_PATH=/opt/ccx/lib ldd /opt/ccx/ccx_real | grep "not found") \
     && command -v ccx \
     && (ccx -v 2>&1 | head -3)
-# Libraries the gmsh wheel loads on a slim image. gmsh already works without them if they fail, so these stay non-fatal.
+# Libraries the gmsh wheel loads at import time. REQUIRED: without libGLU.so.1 the wheel installs fine and then `import gmsh` fails with an OSError,
+# and the stress analysis page reports the tools as missing. (The import check after pip install below is what proves this layer worked.)
 RUN apt-get update \
-    && (apt-get install -y --no-install-recommends libglu1-mesa libxcursor1 libxft2 libxinerama1 libfontconfig1 \
-        || echo "WARNING: gmsh system libraries failed to install") \
+    && apt-get install -y --no-install-recommends libglu1-mesa libxcursor1 libxft2 libxinerama1 libfontconfig1 \
     && rm -rf /var/lib/apt/lists/*
 
 # KiCad (PCB pack): kicad-cli runs the REAL design-rule check and exports Gerbers /
@@ -87,6 +87,9 @@ RUN if [ "$INSTALL_KICAD" = "1" ]; then \
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
+
+# gmsh must actually import, not just be installed: a build that cannot run the stress analysis must not ship.
+RUN python -c "import gmsh; print('gmsh', gmsh.__version__)"
 
 COPY . .
 

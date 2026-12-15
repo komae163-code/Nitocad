@@ -2801,6 +2801,7 @@ app.include_router(shipping_api.build_router(limiter=limiter))
 # Automation runs: durable workflows (dependency order, retries, approvals, PASS/FAIL/UNKNOWN evidence). See automation_api.py.
 automation_router = automation_api.build_router(limiter=limiter, generator=generator)
 app.include_router(automation_router)
+automation_api.install_validation_hints(app)
 # Owner-only usage metrics (signups, generations). Off until ADMIN_TOKEN is set. See admin_stats.py.
 app.include_router(admin_stats.build_router(limiter=limiter))
 # File upload and analysis for CAD Studio (STEP/IGES/BREP, PDF, images). See file_api.py.

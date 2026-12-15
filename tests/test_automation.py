@@ -430,3 +430,23 @@ def test_templates_are_valid_definitions():
     reg = register_builtins(Registry(), generator=object())
     for d in TEMPLATES.values():
         parse_definition(d, reg)
+
+
+def test_the_model_a_person_chose_reaches_every_task_and_every_revision(env):
+    eng, store, reg, order, path = env
+    seen = []
+
+    @reg.register("SEEMODEL")
+    def seemodel(ctx):
+        seen.append((ctx.project_revision, ctx.model))
+        return TaskResult(outputs={"model": ctx.model})
+
+    d = wf([T("a", "SEEMODEL", params={"x": "${inputs.x}"}), T("b", "SEEMODEL", params={"y": 1})])
+    eid = eng.submit("u", d, inputs={"x": 1}, model="plus:gpt")
+    assert wait(store, eid)["status"] == "completed" and store.get_execution("u", eid)["model"] == "plus:gpt"
+    new = eng.rerun("u", eid, {"x": 2}, revision="r2")
+    wait(store, new)
+    assert ("r1", "plus:gpt") in seen and ("r2", "plus:gpt") in seen
+    none = eng.submit("u", wf([T("a", "SEEMODEL")], wid="w2"))
+    wait(store, none)
+    assert seen[-1][1] is None and store.get_execution("u", none)["model"] is None

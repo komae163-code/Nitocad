@@ -54,6 +54,7 @@ class _Strict(BaseModel):
 class RequirementIn(_Strict):
     id: str = Field(min_length=1, max_length=48)
     text: str = Field(default="", max_length=300)
+    candidate: bool | None = Field(default=None, exclude=True)   # the planner marks every proposed requirement this way, so a client may send them back unchanged. It is accepted and dropped
 
 
 class StartBody(_Strict):
@@ -65,6 +66,7 @@ class StartBody(_Strict):
     levers: list[dict[str, Any]] | None = Field(default=None, max_length=20)   # inputs a fix may change (see automation/correction.py)
     autoCorrect: int | None = Field(default=None, ge=1, le=5)                  # try up to this many fixed revisions by itself
     origin: Literal["planner"] | None = None                                   # the definition came from the planner and was confirmed
+    model: str | None = Field(default=None, max_length=64)                     # AI model for the build steps that write code; must be one the person's plan allows
 
 
 class PlanBody(_Strict):
@@ -85,6 +87,30 @@ class ChangeBody(_Strict):
 class DecisionBody(_Strict):
     decision: Literal["approve", "reject"]
     note: str = Field(default="", max_length=500)
+
+
+def install_validation_hints(app: Any) -> None:
+    """A rejected /automation request names the field it rejected. FastAPI's own message for an unknown field is just "Extra inputs are not
+    permitted", which a client that shows only the message cannot act on. Other routes keep FastAPI's default answer."""
+    from fastapi.encoders import jsonable_encoder
+    from fastapi.exception_handlers import request_validation_exception_handler
+    from fastapi.exceptions import RequestValidationError
+    from fastapi.responses import JSONResponse
+
+    @app.exception_handler(RequestValidationError)
+    async def _automation_validation(request: Request, exc: RequestValidationError):
+        if not request.url.path.startswith("/automation"):
+            return await request_validation_exception_handler(request, exc)
+        out = []
+        for e in exc.errors():
+            e = {k: v for k, v in e.items() if k not in ("ctx", "url", "input")}      # ctx can hold exception objects, input can echo a large body
+            where = ".".join(str(part) for part in e.get("loc", ()) if part != "body")
+            if e.get("type") == "extra_forbidden":
+                e["msg"] = f"Extra inputs are not permitted: {where}. Remove it and try again."
+            elif where:
+                e["msg"] = f"{where}: {e.get('msg', 'not accepted')}"
+            out.append(e)
+        return JSONResponse(status_code=422, content={"detail": jsonable_encoder(out)})
 
 
 def _db_path() -> str:
@@ -112,6 +138,18 @@ def build_router(*, limiter, generator: Any = None, engine: Engine | None = None
     def me(wallet: dict) -> str:
         return wallet["wallet_address"]
 
+    def check_model(owner: str, model_id: str) -> None:
+        """The same rules as Studio: the model must exist, be switched on, be able to write code, and be allowed on the person's plan."""
+        import ai_models
+        import db
+        spec = ai_models.find(settings, model_id)
+        if spec is None or not spec.available:
+            raise HTTPException(422, "That AI model is not available.")
+        if spec.tier == "engine":
+            raise HTTPException(422, "Engine-only mode cannot write code. Pick an AI model.")
+        if not ai_models.allowed_for_plan(db.get_plan(owner), spec):
+            raise HTTPException(403, f"That model needs the {ai_models.required_plan(spec).title()} plan.")
+
     @router.get("/status")
     async def status(request: Request, wallet: Wallet):
         return {"running": bool(eng._thread and eng._thread.is_alive()), "taskTypes": eng.registry.types(),
@@ -134,9 +172,12 @@ def build_router(*, limiter, generator: Any = None, engine: Engine | None = None
         if body.levers is not None:
             definition = copy.deepcopy(definition)
             definition["levers"] = body.levers
+        if body.model:
+            await run_in_threadpool(check_model, me(wallet), body.model)
         try:
             eid = await run_in_threadpool(eng.submit, me(wallet), definition, inputs=body.inputs, revision=body.projectRevision,
-                                          requirements=[r.model_dump() for r in body.requirements], auto_correct=body.autoCorrect, origin=body.origin)
+                                          requirements=[r.model_dump() for r in body.requirements], auto_correct=body.autoCorrect, origin=body.origin,
+                                          model=body.model or None)
         except DefinitionError as exc:
             raise HTTPException(422, exc.messages) from exc
         except LimitError as exc:

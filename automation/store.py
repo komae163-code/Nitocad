@@ -68,7 +68,7 @@ class Store:
         with self._conn() as c:
             c.executescript(SCHEMA)
             for table, col, ddl in (("executions", "parent_id", "TEXT"), ("executions", "changed", "TEXT"), ("tasks", "reused_from", "TEXT"),
-                                     ("executions", "policy", "TEXT"), ("executions", "superseded_by", "TEXT"), ("executions", "auto_checked", "INTEGER NOT NULL DEFAULT 0")):
+                                     ("executions", "policy", "TEXT"), ("executions", "superseded_by", "TEXT"), ("executions", "auto_checked", "INTEGER NOT NULL DEFAULT 0"), ("executions", "model", "TEXT")):
                 if col not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
                     c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
 
@@ -105,18 +105,19 @@ class Store:
     def create_execution(self, owner: str, wf: WorkflowDef, inputs: dict, revision: str,
                          requirements: list[dict[str, str]], *, parent_id: str | None = None,
                          changed: list[str] | None = None, reused: dict[str, dict[str, Any]] | None = None,
-                         policy: dict[str, Any] | None = None, origin: str | None = None) -> str:
-        """`reused` maps task id -> {"outputs", "evidence", "from"}: results carried over from an earlier revision of this
+                         policy: dict[str, Any] | None = None, origin: str | None = None, model: str | None = None) -> str:
+        """`model` is the AI model the person chose for the build steps that write code (None: the strongest their plan allows).
+        `reused` maps task id -> {"outputs", "evidence", "from"}: results carried over from an earlier revision of this
         run because nothing they depend on changed. They start out completed, and their evidence is copied (marked)."""
         eid = secrets.token_urlsafe(12)
         now = time.time()
         reused = reused or {}
         with self._tx() as c:
             c.execute("INSERT INTO executions(id,owner,workflow_id,workflow_version,name,status,project_revision,inputs,"
-                      "requirements,definition,created,updated,parent_id,changed,policy) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                      "requirements,definition,created,updated,parent_id,changed,policy,model) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                       (eid, owner, wf.id, wf.version, wf.name, "running", revision, _j(inputs), _j(requirements),
                        _j(wf.to_dict()), now, now, parent_id, _j(changed) if changed is not None else None,
-                       _j(policy) if policy else None))
+                       _j(policy) if policy else None, model))
             for i, t in enumerate(wf.tasks):
                 r = reused.get(t.id)
                 c.execute("INSERT INTO tasks(execution_id,task_id,type,title,state,depends_on,params,max_attempts,"
@@ -208,7 +209,7 @@ class Store:
         with self._tx() as c:
             running = {r["type"]: r["n"] for r in c.execute("SELECT type,COUNT(*) n FROM tasks WHERE state='running' GROUP BY type")}
             rows = c.execute(
-                "SELECT t.*, e.owner, e.inputs, e.project_revision FROM tasks t JOIN executions e ON e.id=t.execution_id "
+                "SELECT t.*, e.owner, e.inputs, e.project_revision, e.model FROM tasks t JOIN executions e ON e.id=t.execution_id "
                 "WHERE t.state='ready' AND t.not_before<=? AND e.cancel_requested=0 AND e.status IN ('running','waiting') "
                 "ORDER BY e.created, t.position LIMIT ?", (now, max(limit * 20, 50))).fetchall()
             for r in rows:
@@ -225,7 +226,7 @@ class Store:
                 out.append({"execution_id": r["execution_id"], "task_id": r["task_id"], "type": r["type"], "owner": r["owner"],
                             "params": _l(r["params"]), "inputs": _l(r["inputs"]), "depends_on": _l(r["depends_on"]),
                             "revision": r["project_revision"], "attempt": r["attempts"] + 1, "max_attempts": r["max_attempts"], "lease": lease,
-                            "timeout_seconds": r["timeout_seconds"]})
+                            "timeout_seconds": r["timeout_seconds"], "model": r["model"]})
         return out
 
     def upstream_outputs(self, eid: str, deps: list[str]) -> dict[str, dict[str, Any]]:
@@ -366,6 +367,7 @@ class Store:
         d["parent_id"] = e["parent_id"]
         d["superseded_by"] = e["superseded_by"]
         d["policy"] = _l(e["policy"])
+        d["model"] = e["model"]
         d["changed_inputs"] = _l(e["changed"])
         d["tasks"] = [{"id": t["task_id"], "type": t["type"], "title": t["title"], "state": t["state"], "depends_on": _l(t["depends_on"]),
                        "attempts": t["attempts"], "max_attempts": t["max_attempts"], "outputs": _l(t["outputs"]), "error": _l(t["error"]),

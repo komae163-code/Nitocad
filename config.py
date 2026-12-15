@@ -89,6 +89,7 @@ class Settings(BaseSettings):
     AUTOMATION_MAX_ACTIVE_PER_USER: int = 3 # runs queued or running per account
     RATE_LIMIT_AUTOMATION_PLAN: str = "10/hour"   # the workflow planner makes an AI call, so it is limited harder than the rest
     AUTOMATION_PLANNER_MODEL: str | None = None   # defaults to DEEPSEEK_DEFAULT_MODEL
+    AUTOMATION_CODEGEN_TIMEOUT_SECONDS: float = 120.0   # one AI call that writes CAD code. The planner call is short and uses the normal AI timeouts; code is long and needs more
 
     # File upload and analysis in CAD Studio (STEP/IGES/BREP, PDF, images). Free for now,
     # so these limits are what protect the server and the vision model bill.

@@ -38,6 +38,7 @@ class TaskContext:
     project_revision: str
     attempt: int
     is_cancelled: Callable[[], bool]
+    model: str | None = None                    # the AI model id the person chose for this run (None: the best their plan allows)
 
     def check_cancelled(self) -> None:
         if self.is_cancelled():

@@ -149,3 +149,11 @@ test("proposal in plain words: the fix and what re-runs, or why there is none", 
   assert.match(A.describeProposal({ changes: [], unresolved: [{ requirement: "R2", reason: "x is already at its minimum" }] }), /No automatic fix is possible\. R2: x is already at its minimum/);
   assert.doesNotMatch(A.describeProposal({ ...p, impact: { error: "boom" } }), /runs 1 task/);
 });
+
+test("inputs can be plain name: value lines, and a stray sentence is ignored", () => {
+  const f = { template: "", planned: { id: "x", tasks: [] }, requirementsText: "", revision: "r1" };
+  assert.deepEqual(A.buildStartBody({ ...f, inputsText: "max_length_mm: 1900\nmin_clearance_mm = 5\nname: bike\nfast: true\nnote: null" }).inputs,
+    { max_length_mm: 1900, min_clearance_mm: 5, name: "bike", fast: true, note: null });
+  assert.deepEqual(A.buildStartBody({ ...f, inputsText: "Overall length 1600 to 1900 mm. Nominal sizes are fine: 700c wheels." }).inputs, {});
+  assert.deepEqual(A.buildStartBody({ ...f, inputsText: '{"a": 1}' }).inputs, { a: 1 });
+});

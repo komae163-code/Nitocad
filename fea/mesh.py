@@ -32,22 +32,31 @@ _GMSH_LOCK = threading.Lock()   # gmsh keeps global state: one meshing run at a 
 
 # ------------------------------------------------------------------ gmsh access
 
+def _import_gmsh() -> Any:
+    """The gmsh module, or IntegrationUnavailable saying which of the two things is wrong: not installed, or installed but unable to load.
+    The second is the usual one on a slim server image: the pip wheel is there but a system library it loads at import (libGLU.so.1 and a few
+    X11 ones) is not, and the import then fails with an OSError that must not be reported as 'not installed'."""
+    try:
+        return importlib.import_module("gmsh")
+    except ModuleNotFoundError as error:
+        raise IntegrationUnavailable("The gmsh Python module is not installed.") from error
+    except Exception as error:  # noqa: BLE001
+        why = str(error).strip().splitlines()[0][:160] if str(error).strip() else type(error).__name__
+        raise IntegrationUnavailable(f"The gmsh Python module is installed but cannot start: {why}. "
+                                     "The server image is missing a system library it needs (libglu1-mesa, libxcursor1, libxft2, libxinerama1, libfontconfig1).") from error
+
+
 def gmsh_version() -> str:
     try:
-        return importlib.metadata.version("gmsh")
+        version = importlib.metadata.version("gmsh")
     except importlib.metadata.PackageNotFoundError:
-        try:
-            module = importlib.import_module("gmsh")
-        except Exception as error:  # noqa: BLE001
-            raise IntegrationUnavailable("The gmsh Python module is not installed.") from error
-        return str(getattr(module, "__version__", "installed-version-unknown"))
+        return str(getattr(_import_gmsh(), "__version__", "installed-version-unknown"))
+    _import_gmsh()                                    # a package that is listed but cannot load must not look available
+    return version
 
 
 def _gmsh_module() -> Any:
-    try:
-        return importlib.import_module("gmsh")
-    except Exception as error:  # noqa: BLE001
-        raise IntegrationUnavailable("The gmsh Python module is not installed.") from error
+    return _import_gmsh()
 
 
 def decode_step(data: bytes) -> bytes:

@@ -97,21 +97,68 @@ def _int_in(v: Any, lo: int, hi: int, default: int) -> int:
     return v if isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi else default
 
 
-def _default_llm(owner: str) -> Callable[[list[dict]], str]:
-    """The strongest model this person's plan allows, picked the way the code-first CAD page picks it."""
+def _default_llm(owner: str, model_id: str | None = None) -> Callable[[list[dict]], str]:
+    """The model the person chose, if their plan allows it (checked again here, in case the plan changed since the run started),
+    otherwise the strongest model their plan allows, picked the way the code-first CAD page picks it."""
     import ai_models
     import db
     from config import settings
     from codegen_api import MODEL_PREFERENCE
     plan = db.get_plan(owner)
-    specs = (ai_models.find(settings, m) for m in MODEL_PREFERENCE)
-    spec = next((s for s in specs if s is not None and s.available and ai_models.allowed_for_plan(plan, s)), None)
-    if spec is None:
-        raise TaskFailure("NO_MODEL", "No AI model that can write code is available on this plan.")
-    llm = ai_models.make_llm(spec, settings)
+    if model_id:
+        spec = ai_models.find(settings, model_id)
+        if spec is None or not spec.available:
+            raise TaskFailure("NO_MODEL", "The AI model chosen for this run is not available on this server.", retryable=False)
+        if not ai_models.allowed_for_plan(plan, spec):
+            raise TaskFailure("NO_MODEL", f"The AI model chosen for this run needs the {ai_models.required_plan(spec).title()} plan.", retryable=False)
+    else:
+        specs = (ai_models.find(settings, m) for m in MODEL_PREFERENCE)
+        spec = next((s for s in specs if s is not None and s.available and ai_models.allowed_for_plan(plan, s)), None)
+        if spec is None:
+            raise TaskFailure("NO_MODEL", "No AI model that can write code is available on this plan.")
+    # Writing CAD code is a long reply. The normal AI timeouts (20 s for DeepSeek, 30 s for the others) fit the short planner call and cut code off midway.
+    seconds = max(float(getattr(settings, "AUTOMATION_CODEGEN_TIMEOUT_SECONDS", 120.0)), float(settings.AI_TIMEOUT_SECONDS), float(settings.DEEPSEEK_TIMEOUT_SECONDS))
+    try:
+        longer = settings.model_copy(update={"AI_TIMEOUT_SECONDS": seconds, "DEEPSEEK_TIMEOUT_SECONDS": seconds})
+    except Exception:  # noqa: BLE001
+        longer = settings
+    llm = ai_models.make_llm(spec, longer)
     if llm is None:
         raise TaskFailure("NO_MODEL", "The AI model for code generation is not configured on this server.")
     return llm
+
+
+def describe_ai_error(error: BaseException) -> str:
+    """A safe, plain reason for a failed AI call. It is built from the kind of error and its HTTP status only: the provider's own message can
+    quote part of the API key, so it is never copied."""
+    name = type(error).__name__.lower()
+    status = getattr(error, "status_code", None) or getattr(getattr(error, "response", None), "status_code", None)
+    if "timeout" in name or "timedout" in name:
+        return "the AI took too long to answer"
+    if status in (401, 403) or "authentication" in name or "permission" in name:
+        return "the AI provider rejected the server's key"
+    if status == 402:
+        return "the AI provider account is out of balance"
+    if status == 404:
+        return "the AI provider does not know the model name set on this server"
+    if status == 429 or "ratelimit" in name:
+        return "the AI provider is limiting requests right now"
+    if isinstance(status, int) and status >= 500:
+        return "the AI provider had an error on its side"
+    if "connection" in name or "connect" in name or isinstance(error, (OSError, ConnectionError)):
+        return "the server could not connect to the AI provider"
+    return f"the AI call failed ({type(error).__name__})"
+
+
+def _recording(llm: Callable[[list[dict]], str], note: dict[str, str]) -> Callable[[list[dict]], str]:
+    def call(messages: list[dict]) -> str:
+        try:
+            return llm(messages)
+        except Exception as e:  # noqa: BLE001
+            note["reason"] = describe_ai_error(e)
+            log.warning("automation: AI call for CODEGEN_BUILD failed: %s (%s)", note["reason"], type(e).__name__)
+            raise
+    return call
 
 
 def make_codegen_build(generator: Any, *, llm_for: Callable[[str], Callable] | None = None, runner: Callable | None = None):
@@ -143,7 +190,8 @@ def make_codegen_build(generator: Any, *, llm_for: Callable[[str], Callable] | N
             raise TaskFailure("BAD_PARAMS", f"params.formats must be a list drawn from {', '.join(BUILD_FORMATS)}.")
         attempts = _int_in(p.get("max_attempts"), 1, 3, 3)
         ctx.check_cancelled()
-        llm = (llm_for or _default_llm)(ctx.owner)
+        failure: dict[str, str] = {}
+        llm = _recording(llm_for(ctx.owner) if llm_for else _default_llm(ctx.owner, ctx.model), failure)
         run = runner or CR.run
         pool = db.charge_generation(ctx.owner)
         if pool is None:
@@ -152,10 +200,10 @@ def make_codegen_build(generator: Any, *, llm_for: Callable[[str], Callable] | N
         try:
             prompt = build_prompt(desc, name=name, frame=p.get("frame"), notes=notes)
             job_id = db.create_job_reserved(description=prompt[:1000], user_id=ctx.owner)
-            out = run_async(CL.generate(prompt, llm, run, max_attempts=attempts, exports=("step",) if "step" in formats else ()), timeout=attempts * 150 + 60)
+            out = run_async(CL.generate(prompt, llm, run, max_attempts=attempts, exports=("step",) if "step" in formats else ()), timeout=attempts * 300 + 60)
             if not out.get("ok"):
                 if out.get("infra"):
-                    raise TaskFailure("MODEL_UNAVAILABLE", "The AI could not be reached.", retryable=False)
+                    raise TaskFailure("MODEL_UNAVAILABLE", f"The AI could not be reached: {failure.get('reason', 'no reason was recorded')}. You were not charged.", retryable=False)
                 raise TaskFailure("BUILD_FAILED", ("; ".join(out.get("errors") or ["The code did not build."]))[:600] + " You were not charged.")
             ctx.check_cancelled()
             res = out["result"]

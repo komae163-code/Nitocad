@@ -199,6 +199,13 @@ def test_a_new_vehicle_replaces_the_current_one():
     assert plan.intent == "build" and plan.spec["parameters"]["vehicle"]["name"] == "bicycle"
 
 
+def test_asking_for_a_different_kind_of_vehicle_starts_it_instead_of_editing_the_current_one():
+    plan = VC.plan_vehicle_turn("let's build a helicopter", current_barrow(), llm=None, library=lib())
+    assert plan.intent == "build" and "helicopter" in plan.spec["parameters"]["vehicle"]["name"]
+    # the same kind, or a plain edit, still edits what is on the bench
+    assert VC.plan_vehicle_turn("build a wheelbarrow with a bigger wheel", current_barrow(), llm=None, library=lib()).intent == "answer"
+
+
 # ---------------------------------------------------------------- placing mated parts
 def test_mated_parts_need_the_kernel_or_a_box_function(monkeypatch):
     import vehicle_build

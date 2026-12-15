@@ -889,8 +889,12 @@ def _turn(text: str, current_spec: dict | None, llm: LLM | None, library: SL.Spe
         text = forced.group(1).strip()
         current = None
     new_request = bool(forced) or is_vehicle_request(text)
-    if current is not None and new_request and _NEW.search(text) and kind_of(text) != kind_of(str(current.get("name") or "").replace("_", " ")):
-        current = None                                   # "now build a bicycle instead" starts a new vehicle
+    if current is not None and new_request:
+        asked, have = kind_of(text), kind_of(str(current.get("name") or "").replace("_", " "))
+        # "now build a bicycle instead" starts a new vehicle. So does plainly asking for a different kind of vehicle ("let's build a helicopter"
+        # while a car is on the bench), otherwise the request was read as an edit and the car came back. Needs the current kind to be known.
+        if asked != have and (_NEW.search(text) or (asked is not None and have is not None)):
+            current = None
     if current is None and not new_request:
         return None                                      # not about a vehicle: no library, no model, nothing touched
     lib = library or get_library()
